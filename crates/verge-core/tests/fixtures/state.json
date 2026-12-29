@@ -1,0 +1,194 @@
+{
+  "profiles": [
+    {
+      "id": "p1",
+      "name": "Full",
+      "url": "https://sub.example.com/token",
+      "nodes": [
+        {
+          "name": "🇳🇱 Node A",
+          "protocol": "vless",
+          "host": "a.example.com",
+          "port": 443,
+          "params": {
+            "uuid": "00000000-0000-0000-0000-000000000001",
+            "type": "ws"
+          },
+          "rawOutbound": null,
+          "rawSchema": "singbox"
+        },
+        {
+          "name": "Node B",
+          "protocol": "hysteria2",
+          "host": "b.example.com",
+          "port": 8443,
+          "params": {},
+          "rawOutbound": {
+            "protocol": "hysteria",
+            "settings": {
+              "port": 8443,
+              "flags": [
+                true,
+                1,
+                "x"
+              ]
+            }
+          },
+          "rawSchema": "xray"
+        }
+      ],
+      "selectedNodeIndex": 1,
+      "lastRefreshedAt": "2026-01-02T03:04:05.678Z",
+      "subscriptionInfo": {
+        "upload": 1,
+        "download": 2,
+        "total": 100,
+        "expire": 1800000000000
+      },
+      "subscriptionMeta": {
+        "title": "Title",
+        "announce": "Hello",
+        "webPageUrl": "https://example.com",
+        "supportUrl": "https://example.com/help",
+        "updateIntervalHours": 12
+      },
+      "nameIsCustom": false,
+      "engineOverrides": {
+        "vless|a.example.com:443": "xray"
+      },
+      "refreshIntervalMinutesOverride": 30
+    },
+    {
+      "id": "p2",
+      "name": "Empty",
+      "url": "",
+      "nodes": [],
+      "selectedNodeIndex": null,
+      "lastRefreshedAt": null,
+      "subscriptionInfo": null,
+      "subscriptionMeta": null,
+      "nameIsCustom": false,
+      "engineOverrides": {},
+      "refreshIntervalMinutesOverride": null
+    }
+  ],
+  "activeProfileId": "p1",
+  "settings": {
+    "themeMode": "dark",
+    "localPort": 2090,
+    "networkService": "Wi-Fi",
+    "autostart": true,
+    "tunnelMode": "tun",
+    "lastUpdateCheckAt": "2026-03-04T05:06:07.000Z",
+    "skippedVersion": "2026.1.1",
+    "gstaticPingEnabled": false,
+    "gstaticPingIntervalSeconds": 15,
+    "gstaticPingUrl": "https://example.com/204",
+    "language": "fa",
+    "toggleHotkey": "ctrl+alt+V"
+  },
+  "routingProfiles": [
+    {
+      "id": "r1",
+      "name": "Mine",
+      "isBuiltIn": false,
+      "allowRules": [
+        {
+          "kind": "geo",
+          "value": "geoip-ru"
+        },
+        {
+          "kind": "domain",
+          "value": "example.com"
+        },
+        {
+          "kind": "ip",
+          "value": "10.0.0.0/8"
+        }
+      ],
+      "allowAction": "proxy",
+      "directRules": [
+        {
+          "kind": "geo",
+          "value": "geoip-ru"
+        },
+        {
+          "kind": "domain",
+          "value": "example.com"
+        },
+        {
+          "kind": "ip",
+          "value": "10.0.0.0/8"
+        }
+      ],
+      "proxyRules": [
+        {
+          "kind": "geo",
+          "value": "geoip-ru"
+        },
+        {
+          "kind": "domain",
+          "value": "example.com"
+        },
+        {
+          "kind": "ip",
+          "value": "10.0.0.0/8"
+        }
+      ],
+      "blockRules": [
+        {
+          "kind": "geo",
+          "value": "geoip-ru"
+        },
+        {
+          "kind": "domain",
+          "value": "example.com"
+        },
+        {
+          "kind": "ip",
+          "value": "10.0.0.0/8"
+        }
+      ],
+      "finalAction": "direct"
+    },
+    {
+      "id": "r2",
+      "name": "Builtin",
+      "isBuiltIn": true,
+      "allowRules": [],
+      "allowAction": "direct",
+      "directRules": [],
+      "proxyRules": [],
+      "blockRules": [],
+      "finalAction": "proxy"
+    }
+  ],
+  "activeRoutingProfileId": "r1",
+  "geoUpdatedAt": "2026-05-06T00:00:00.000Z",
+  "hwid": "test-hwid",
+  "networkSettings": {
+    "ipv6Enabled": true,
+    "tunAddressV4": "198.19.0.1/30",
+    "tunAddressV6": "fd00::1/126",
+    "tunMtu": 1500,
+    "tunStack": "mixed",
+    "tunStrictRoute": true,
+    "tunAutoRoute": false,
+    "dnsHijack": false,
+    "proxyDnsServer": "8.8.8.8",
+    "directDnsServer": "1.0.0.1",
+    "tlsSkipCertVerify": true,
+    "tlsFragmentEnabled": true,
+    "tlsRecordFragment": true,
+    "tlsFragmentFallbackDelay": "1s"
+  },
+  "autoSelect": {
+    "enabled": true,
+    "testUrl": "https://example.com/204",
+    "profileIds": [
+      "p1",
+      "p2"
+    ],
+    "healthCheckIntervalSeconds": 120
+  }
+}

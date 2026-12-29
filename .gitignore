@@ -58,3 +58,8 @@ test_output.txt
 
 CLAUDE.md
 AGENTS.md
+
+# Rust / Tauri
+/target/
+/app/node_modules/
+/app/dist/

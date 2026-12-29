@@ -1,0 +1,199 @@
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn-vue/tailwind.css";
+
+@font-face { font-family: "Onest"; src: url("../../../assets/fonts/Onest-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Onest"; src: url("../../../assets/fonts/Onest-Medium.ttf"); font-weight: 500; }
+@font-face { font-family: "Onest"; src: url("../../../assets/fonts/Onest-SemiBold.ttf"); font-weight: 600; }
+@font-face { font-family: "Onest"; src: url("../../../assets/fonts/Onest-Bold.ttf"); font-weight: 700; }
+@font-face { font-family: "JetBrains Mono"; src: url("../../../assets/fonts/JetBrainsMono-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "JetBrains Mono"; src: url("../../../assets/fonts/JetBrainsMono-Medium.ttf"); font-weight: 500; }
+@font-face { font-family: "JetBrains Mono"; src: url("../../../assets/fonts/JetBrainsMono-SemiBold.ttf"); font-weight: 600; }
+/* Только флаги: на Windows в системном шрифте их нет. */
+@font-face { font-family: "Flags"; src: url("../../../assets/fonts/NotoColorEmoji.ttf"); font-weight: 400; unicode-range: U+1F1E6-1F1FF; }
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --color-chrome: var(--chrome);
+    --color-panel: var(--panel);
+    --color-panel-border: var(--panel-border);
+    --color-surface: var(--surface);
+    --color-surface-header: var(--surface-header);
+    --color-divider: var(--divider);
+    --color-chip: var(--chip);
+    --color-chip-foreground: var(--chip-foreground);
+    --color-nav-active: var(--nav-active);
+    --color-nav-active-ring: var(--nav-active-ring);
+    --color-nav-foreground: var(--nav-foreground);
+    --color-cobalt: var(--cobalt);
+    --color-cobalt-text: var(--cobalt-text);
+    --color-cobalt-soft: var(--cobalt-soft);
+    --color-cobalt-soft-border: var(--cobalt-soft-border);
+    --color-radio-off: var(--radio-off);
+    --color-success: var(--success);
+    --color-success-text: var(--success-text);
+    --color-success-soft: var(--success-soft);
+    --color-success-border: var(--success-border);
+    --color-warning: var(--warning);
+    --color-warning-text: var(--warning-text);
+    --color-warning-soft: var(--warning-soft);
+    --color-warning-border: var(--warning-border);
+    --color-warning-track: var(--warning-track);
+    --color-danger: var(--danger);
+    --color-danger-text: var(--danger-text);
+    --color-danger-soft: var(--danger-soft);
+    --color-idle-track: var(--idle-track);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-selection: var(--selection);
+    --font-mono: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+    --font-sans: 'Onest', 'Flags', system-ui, sans-serif;
+    --font-heading: var(--font-sans);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --background: #FFFFFF;
+  --foreground: #1C1B18;
+  --card: #FFFFFF;
+  --card-foreground: #1C1B18;
+  --popover: #FFFFFF;
+  --popover-foreground: #1C1B18;
+  --primary: #1C1B18;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F0EEE8;
+  --secondary-foreground: #1C1B18;
+  --muted: #F6F5F1;
+  --muted-foreground: #6B6860;
+  --accent: #F0EEE8;
+  --accent-foreground: #1C1B18;
+  --destructive: #B42318;
+  --destructive-foreground: #FFFFFF;
+  --border: #E4E2DB;
+  --input: #E4E2DB;
+  --ring: #2E5BFF;
+  --selection: #D6DFFF;
+  --chrome: #EFEDE7;
+  --panel: #FFFFFF;
+  --panel-border: #E4E2DB;
+  --surface: #F6F5F1;
+  --surface-header: #FBFAF7;
+  --divider: #F0EEE8;
+  --chip: #F0EEE8;
+  --chip-foreground: #3D3B35;
+  --nav-active: #FFFFFF;
+  --nav-active-ring: #E4E2DB;
+  --nav-foreground: #55524A;
+  --cobalt: #2E5BFF;
+  --cobalt-text: #2447D6;
+  --cobalt-soft: #F2F5FF;
+  --cobalt-soft-border: #D6DFFF;
+  --radio-off: #CFCBC1;
+  --success: #1F9D55;
+  --success-text: #177A42;
+  --success-soft: #F3FAF6;
+  --success-border: #CDEBD9;
+  --warning: #D97706;
+  --warning-text: #B45309;
+  --warning-soft: #FFF8EE;
+  --warning-border: #F4DDB6;
+  --warning-track: #F0C27A;
+  --danger: #C2410C;
+  --danger-text: #B42318;
+  --danger-soft: #FDE4DE;
+  --idle-track: #D9D6CE;
+  --radius: 10px;
+}
+
+.dark {
+  --background: #1E1D1A;
+  --foreground: #EDEBE5;
+  --card: #1E1D1A;
+  --card-foreground: #EDEBE5;
+  --popover: #22211D;
+  --popover-foreground: #EDEBE5;
+  --primary: #EDEBE5;
+  --primary-foreground: #161513;
+  --secondary: #2D2B27;
+  --secondary-foreground: #EDEBE5;
+  --muted: #262420;
+  --muted-foreground: #A6A298;
+  --accent: #2D2B27;
+  --accent-foreground: #EDEBE5;
+  --destructive: #C8432A;
+  --destructive-foreground: #FFFFFF;
+  --border: #2D2B27;
+  --input: #34322D;
+  --ring: #6B8BFF;
+  --selection: #2B3560;
+  --chrome: #161513;
+  --panel: #1E1D1A;
+  --panel-border: #2D2B27;
+  --surface: #262420;
+  --surface-header: #22211D;
+  --divider: #282622;
+  --chip: #2D2B27;
+  --chip-foreground: #D6D2C8;
+  --nav-active: #26241F;
+  --nav-active-ring: #34322D;
+  --nav-foreground: #B3AFA5;
+  --cobalt: #4169FF;
+  --cobalt-text: #8FA8FF;
+  --cobalt-soft: #1F2438;
+  --cobalt-soft-border: #323C66;
+  --radio-off: #4A4740;
+  --success: #2FB36B;
+  --success-text: #6FD69B;
+  --success-soft: #18251D;
+  --success-border: #25402F;
+  --warning: #E09B3D;
+  --warning-text: #F0B45A;
+  --warning-soft: #261F15;
+  --warning-border: #4A3A1E;
+  --warning-track: #8A6424;
+  --danger: #E0553A;
+  --danger-text: #FF917C;
+  --danger-soft: #3D2019;
+  --idle-track: #3A3832;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    @apply font-sans;
+    }
+}
+
+/* Приложение, а не страница: без прокрутки окна и выделения текста. */
+html, body, #app { height: 100%; overflow: hidden; }
+body { user-select: none; cursor: default; font-size: 14px; }
+input, textarea { user-select: text; }
+::selection { background: var(--selection); }
