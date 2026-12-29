@@ -55,3 +55,6 @@ cache-tun.db
 test_output.txt
 
 /docs/superpowers/**
+
+CLAUDE.md
+AGENTS.md
