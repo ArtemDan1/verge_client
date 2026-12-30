@@ -282,5 +282,16 @@
   "hotkeyNotSet": "Non défini",
   "hotkeyPress": "Appuyez sur un raccourci…",
   "hotkeyNeedsModifier": "Ajoutez Ctrl, Alt ou ⌘/Win",
-  "hotkeyClear": "Supprimer le raccourci"
+  "hotkeyClear": "Supprimer le raccourci",
+  "tunLater": "Le mode TUN arrivera dans la prochaine version",
+  "nodeNotSelected": "Aucun serveur sélectionné",
+  "portBusy": "Le port {port} est déjà utilisé par une autre application",
+  "engineNotStarted": "{name} n’a pas démarré : {error}",
+  "engineExited": "{name} s’est arrêté (code {code})",
+  "systemProxyFailed": "Proxy système : {error}",
+  "saveFailed": "Impossible d’enregistrer les réglages : {error}",
+  "profileNotFound": "Abonnement introuvable",
+  "serverNotFound": "Serveur introuvable",
+  "routingNotFound": "Ensemble de règles introuvable",
+  "rawError": "{error}"
 }

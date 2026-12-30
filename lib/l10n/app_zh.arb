@@ -282,5 +282,16 @@
   "hotkeyNotSet": "未设置",
   "hotkeyPress": "请按下快捷键…",
   "hotkeyNeedsModifier": "请加上 Ctrl、Alt 或 ⌘/Win",
-  "hotkeyClear": "移除快捷键"
+  "hotkeyClear": "移除快捷键",
+  "tunLater": "TUN 将在下一版本中提供",
+  "nodeNotSelected": "未选择服务器",
+  "portBusy": "端口 {port} 已被其他应用占用",
+  "engineNotStarted": "{name} 未能启动：{error}",
+  "engineExited": "{name} 已退出（代码 {code}）",
+  "systemProxyFailed": "系统代理：{error}",
+  "saveFailed": "无法保存设置：{error}",
+  "profileNotFound": "未找到订阅",
+  "serverNotFound": "未找到服务器",
+  "routingNotFound": "未找到规则集",
+  "rawError": "{error}"
 }

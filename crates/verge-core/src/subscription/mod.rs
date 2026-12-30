@@ -1,6 +1,7 @@
 //! Подписки: загрузка по ссылке, разбор трёх форматов и заголовков ответа.
 
 mod device;
+pub(crate) use device::output;
 mod headers;
 mod parse;
 
@@ -10,14 +11,15 @@ pub use parse::{parse_share_link, parse_subscription};
 
 use std::{collections::BTreeMap, time::Duration};
 
+use crate::message::Msg;
 use crate::models::{NodeConfig, SubscriptionInfo, SubscriptionMeta};
 
 #[derive(Debug)]
-pub struct SubscriptionError(pub String);
+pub struct SubscriptionError(pub Msg);
 
 impl std::fmt::Display for SubscriptionError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
+        self.0.fmt(f)
     }
 }
 
@@ -26,7 +28,15 @@ impl std::error::Error for SubscriptionError {}
 impl From<reqwest::Error> for SubscriptionError {
     fn from(e: reqwest::Error) -> Self {
         // Ссылка подписки содержит личный токен — в текст ошибки он не должен попасть.
-        Self(e.without_url().to_string())
+        let e = e.without_url();
+        // Сама reqwest говорит только «error sending request»: причина глубже.
+        let mut text = e.to_string();
+        let mut source = std::error::Error::source(&e);
+        while let Some(cause) = source {
+            text = format!("{text}: {cause}");
+            source = cause.source();
+        }
+        Self(Msg::new("rawError").arg("error", text))
     }
 }
 
@@ -87,11 +97,11 @@ async fn fetch(
                     cookies.insert(name.trim().to_string(), value.trim().to_string());
                 }
             }
-            url = url.join(&location).map_err(|e| SubscriptionError(e.to_string()))?;
+            url = url.join(&location).map_err(|e| SubscriptionError(Msg::new("rawError").arg("error", e)))?;
             continue;
         }
         if status != 200 {
-            return Err(SubscriptionError(format!("HTTP {status}")));
+            return Err(SubscriptionError(Msg::new("rawError").arg("error", format!("HTTP {status}"))));
         }
         let headers = response
             .headers()
@@ -100,5 +110,5 @@ async fn fetch(
             .collect();
         return Ok((response.text().await?, headers));
     }
-    Err(SubscriptionError("слишком много редиректов".into()))
+    Err(SubscriptionError(Msg::new("tooManyRedirects")))
 }

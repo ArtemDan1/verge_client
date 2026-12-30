@@ -282,5 +282,16 @@
   "hotkeyNotSet": "Ayarlanmadı",
   "hotkeyPress": "Bir kısayola basın…",
   "hotkeyNeedsModifier": "Ctrl, Alt veya ⌘/Win ekleyin",
-  "hotkeyClear": "Kısayolu kaldır"
+  "hotkeyClear": "Kısayolu kaldır",
+  "tunLater": "TUN sonraki sürümde gelecek",
+  "nodeNotSelected": "Sunucu seçilmedi",
+  "portBusy": "{port} portu başka bir uygulama tarafından kullanılıyor",
+  "engineNotStarted": "{name} başlatılamadı: {error}",
+  "engineExited": "{name} kapandı (kod {code})",
+  "systemProxyFailed": "Sistem proxy’si: {error}",
+  "saveFailed": "Ayarlar kaydedilemedi: {error}",
+  "profileNotFound": "Abonelik bulunamadı",
+  "serverNotFound": "Sunucu bulunamadı",
+  "routingNotFound": "Kural seti bulunamadı",
+  "rawError": "{error}"
 }

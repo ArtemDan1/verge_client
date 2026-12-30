@@ -13,41 +13,48 @@ use std::{fs, io, thread};
 use serde_json::Value;
 
 use crate::config::{BuildOptions, ClashApi, build_singbox, build_xray, install_geo_assets, resolve_engine, routing_presets};
+use crate::connections::ConnectionInfo;
 use crate::engine::Engine;
+use crate::log::LogOrigin;
+use crate::message::Msg;
 use crate::models::{EngineChoice, NodeConfig, NodeEngine, PersistedState, TunnelMode};
 use crate::sysproxy::SystemProxy;
 use crate::traffic;
 
 pub enum Event {
-    Log(String),
+    /// Строка вывода движка, как есть.
+    Log(LogOrigin, String),
+    /// Строка лога от самого приложения.
+    Message(Msg),
     /// Движок умер сам; прокси уже снят.
-    Crashed(String),
+    Crashed(Msg),
     /// Текущая скорость, байт/с.
     Traffic { up: u64, down: u64 },
     /// Объём за сессию, байт.
     Totals { up: u64, down: u64 },
+    Connections(Vec<ConnectionInfo>),
 }
 
 #[derive(Debug)]
-pub struct ConnectError(pub String);
+pub struct ConnectError(pub Msg);
 
 impl std::fmt::Display for ConnectError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
+        self.0.fmt(f)
     }
 }
 
 impl std::error::Error for ConnectError {}
 
-impl From<String> for ConnectError {
-    fn from(message: String) -> Self {
+impl From<Msg> for ConnectError {
+    fn from(message: Msg) -> Self {
         Self(message)
     }
 }
 
 impl From<io::Error> for ConnectError {
     fn from(e: io::Error) -> Self {
-        Self(e.to_string())
+        Self(Msg::new("rawError").arg("error", e))
     }
 }
 
@@ -108,16 +115,22 @@ fn probe_socks(port: u16) -> bool {
     probe().unwrap_or(false)
 }
 
-fn start_xray(node: &NodeConfig, request: &ConnectRequest, events: &Sender<Event>) -> Result<(Engine, u16), String> {
-    let port = free_port().map_err(|e| e.to_string())?;
+fn start_xray(node: &NodeConfig, request: &ConnectRequest, events: &Sender<Event>) -> Result<(Engine, u16), Msg> {
+    let failed = |e: io::Error| Msg::new("xrayStartFailed").arg("error", e);
+    let port = free_port().map_err(failed)?;
     let config = build_xray(node, port, &request.state.network_settings)
-        .ok_or("из этой ноды не собирается конфиг Xray")?;
+        .ok_or_else(|| Msg::new("xrayConfigUnsupported"))?;
     let path = request.data_dir.join("xray-config.json");
-    write_config(&path, &config).map_err(|e| e.to_string())?;
+    write_config(&path, &config).map_err(failed)?;
     let args = [OsStr::new("run"), OsStr::new("-config"), path.as_os_str()];
-    let engine = Engine::start("xray", &request.engines_dir, &args, events, &request.data_dir.join(PIDS))?;
+    let engine = Engine::start("xray", &request.engines_dir, &args, events, &request.data_dir.join(PIDS))
+        // Строка из вывода Xray без пояснения выглядела бы отказом sing-box.
+        .map_err(|e| match e.args.get("error") {
+            Some(line) if e.key == "rawError" => Msg::new("xrayStartFailed").arg("error", line),
+            _ => e,
+        })?;
     if !probe_socks(port) {
-        return Err(format!("socks-порт {port} не отвечает"));
+        return Err(Msg::new("xraySocksNotResponding").arg("port", port));
     }
     Ok((engine, port))
 }
@@ -127,19 +140,19 @@ impl Connection {
     pub fn connect(request: ConnectRequest, events: Sender<Event>) -> Result<Self, ConnectError> {
         let state = &request.state;
         if state.settings.tunnel_mode == TunnelMode::Tun {
-            return Err(ConnectError("режим TUN в этой версии ещё не поддерживается".into()));
+            return Err(Msg::new("tunLater").into());
         }
         let (profile, node) = state
             .profiles
             .iter()
             .find(|p| Some(&p.id) == state.active_profile_id.as_ref())
             .and_then(|p| Some((p, p.nodes.get(p.selected_node_index?)?)))
-            .ok_or_else(|| ConnectError("нода не выбрана".into()))?;
+            .ok_or_else(|| Msg::new("nodeNotSelected"))?;
 
         let port = state.settings.local_port;
         // Проверяем заранее: иначе прокси встал бы на чужой процесс.
         TcpListener::bind((Ipv4Addr::LOCALHOST, port))
-            .map_err(|_| ConnectError(format!("порт {port} уже занят другим приложением")))?;
+            .map_err(|_| Msg::new("portBusy").arg("port", port))?;
         fs::create_dir_all(&request.data_dir)?;
         let pids = request.data_dir.join(PIDS);
         let _ = fs::remove_file(&pids);
@@ -158,9 +171,10 @@ impl Connection {
                     xray_socks_port = Some(port);
                 }
                 Err(reason) if choice == EngineChoice::Auto => {
-                    let _ = events.send(Event::Log(format!("Xray не поднялся ({reason}), пробуем sing-box")));
+                    let _ = events.send(Event::Message(reason));
+                    let _ = events.send(Event::Message(Msg::new("xrayFailedFallback")));
                 }
-                Err(reason) => return Err(ConnectError(format!("Xray не поднялся: {reason}"))),
+                Err(reason) => return Err(reason.into()),
             }
         }
 
@@ -192,7 +206,7 @@ impl Connection {
             engine: if xray_socks_port.is_some() { NodeEngine::Xray } else { NodeEngine::Singbox },
         };
         // Ошибка здесь роняет `connection`, а drop всё гасит.
-        connection.proxy.enable(port)?;
+        connection.proxy.enable(port).map_err(|e| Msg::new("systemProxyFailed").arg("error", e))?;
         connection.watch(events.clone());
         traffic::watch(api, connection.stop.clone(), events);
         Ok(connection)

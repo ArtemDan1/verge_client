@@ -1811,6 +1811,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove shortcut'**
   String get hotkeyClear;
+
+  /// No description provided for @tunLater.
+  ///
+  /// In en, this message translates to:
+  /// **'TUN arrives in the next version'**
+  String get tunLater;
+
+  /// No description provided for @nodeNotSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'No server selected'**
+  String get nodeNotSelected;
+
+  /// No description provided for @portBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Port {port} is already used by another app'**
+  String portBusy(Object port);
+
+  /// No description provided for @engineNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} did not start: {error}'**
+  String engineNotStarted(Object name, Object error);
+
+  /// No description provided for @engineExited.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} exited (code {code})'**
+  String engineExited(Object name, Object code);
+
+  /// No description provided for @systemProxyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'System proxy: {error}'**
+  String systemProxyFailed(Object error);
+
+  /// No description provided for @saveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to save settings: {error}'**
+  String saveFailed(Object error);
+
+  /// No description provided for @profileNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription not found'**
+  String get profileNotFound;
+
+  /// No description provided for @serverNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Server not found'**
+  String get serverNotFound;
+
+  /// No description provided for @routingNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule set not found'**
+  String get routingNotFound;
+
+  /// No description provided for @rawError.
+  ///
+  /// In en, this message translates to:
+  /// **'{error}'**
+  String rawError(Object error);
 }
 
 class _AppLocalizationsDelegate

@@ -998,4 +998,49 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get hotkeyClear => 'Kürzel entfernen';
+
+  @override
+  String get tunLater => 'TUN folgt in der nächsten Version';
+
+  @override
+  String get nodeNotSelected => 'Kein Server ausgewählt';
+
+  @override
+  String portBusy(Object port) {
+    return 'Port $port wird bereits von einer anderen App verwendet';
+  }
+
+  @override
+  String engineNotStarted(Object name, Object error) {
+    return '$name wurde nicht gestartet: $error';
+  }
+
+  @override
+  String engineExited(Object name, Object code) {
+    return '$name wurde beendet (Code $code)';
+  }
+
+  @override
+  String systemProxyFailed(Object error) {
+    return 'Systemproxy: $error';
+  }
+
+  @override
+  String saveFailed(Object error) {
+    return 'Einstellungen konnten nicht gespeichert werden: $error';
+  }
+
+  @override
+  String get profileNotFound => 'Abonnement nicht gefunden';
+
+  @override
+  String get serverNotFound => 'Server nicht gefunden';
+
+  @override
+  String get routingNotFound => 'Regelsatz nicht gefunden';
+
+  @override
+  String rawError(Object error) {
+    return '$error';
+  }
 }

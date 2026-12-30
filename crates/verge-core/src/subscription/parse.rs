@@ -3,6 +3,7 @@ use percent_encoding::percent_decode_str;
 use serde_json::{Map, Value};
 
 use super::SubscriptionError;
+use crate::message::Msg;
 use crate::models::{NodeConfig, NodeProtocol, RawSchema};
 
 fn decode(s: &str) -> String {
@@ -78,16 +79,17 @@ pub fn parse_subscription(body: &str) -> Result<Vec<NodeConfig>, SubscriptionErr
         _ => decoded.lines().filter_map(parse_share_link).collect(),
     };
     if nodes.is_empty() {
-        return Err(SubscriptionError("подписка не содержит валидных нод".into()));
+        return Err(SubscriptionError(Msg::new("subscriptionNoValidNodes")));
     }
     // Панели с HWID-привязкой без принятого x-hwid отдают заглушки с адресом
     // 0.0.0.0 и объяснением в имени.
     if nodes.iter().all(|n| n.host == "0.0.0.0") {
         let names: Vec<&str> = nodes.iter().map(|n| n.name.as_str()).filter(|n| !n.is_empty()).collect();
         return Err(SubscriptionError(if names.is_empty() {
-            "подписка вернула ноды-заглушки".into()
+            Msg::new("subscriptionStubNodes")
         } else {
-            names.join("; ")
+            // Объяснение панели в именах нод.
+            Msg::new("rawError").arg("error", names.join("; "))
         }));
     }
     Ok(nodes)
@@ -117,7 +119,7 @@ fn node(name: &str, protocol: &str, host: &str, port: u16, raw: Map<String, Valu
 /// Ноды из готового sing-box конфига (его `outbounds`).
 fn parse_singbox(text: &str) -> Result<Vec<NodeConfig>, SubscriptionError> {
     let config: Map<String, Value> =
-        serde_json::from_str(text).map_err(|_| SubscriptionError("невалидный JSON-конфиг".into()))?;
+        serde_json::from_str(text).map_err(|_| SubscriptionError(Msg::new("invalidJsonConfig")))?;
     let outbounds = config.get("outbounds").and_then(Value::as_array);
     Ok(outbounds
         .into_iter()

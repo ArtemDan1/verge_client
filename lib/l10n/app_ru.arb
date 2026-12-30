@@ -282,5 +282,16 @@
   "hotkeyNotSet": "Не задано",
   "hotkeyPress": "Нажмите сочетание…",
   "hotkeyNeedsModifier": "Добавьте Ctrl, Alt или ⌘/Win",
-  "hotkeyClear": "Убрать сочетание"
+  "hotkeyClear": "Убрать сочетание",
+  "tunLater": "TUN появится в следующей версии",
+  "nodeNotSelected": "Сервер не выбран",
+  "portBusy": "Порт {port} уже занят другим приложением",
+  "engineNotStarted": "{name} не запустился: {error}",
+  "engineExited": "{name} завершился (код {code})",
+  "systemProxyFailed": "Системный прокси: {error}",
+  "saveFailed": "Не удалось сохранить настройки: {error}",
+  "profileNotFound": "Подписка не найдена",
+  "serverNotFound": "Сервер не найден",
+  "routingNotFound": "Набор правил не найден",
+  "rawError": "{error}"
 }

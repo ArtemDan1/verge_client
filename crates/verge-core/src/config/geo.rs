@@ -28,6 +28,10 @@ const CATALOG: [(&str, &[u8]); 16] = [
     set!("geosite-cn"),
 ];
 
+pub(super) fn tags() -> impl Iterator<Item = &'static str> {
+    CATALOG.iter().map(|(tag, _)| *tag)
+}
+
 pub(super) fn known(tag: &str) -> bool {
     CATALOG.iter().any(|(t, _)| *t == tag)
 }

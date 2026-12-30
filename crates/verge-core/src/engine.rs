@@ -10,6 +10,8 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use crate::connection::Event;
+use crate::log::LogOrigin;
+use crate::message::Msg;
 
 /// За это время вылезает FATAL битого конфига.
 const STARTUP_GRACE: Duration = Duration::from_millis(800);
@@ -41,7 +43,7 @@ fn strip_ansi(line: &str) -> String {
     out.trim().to_string()
 }
 
-fn read_lines(stream: impl Read + Send + 'static, tail: Tail, events: Sender<Event>) -> JoinHandle<()> {
+fn read_lines(origin: LogOrigin, stream: impl Read + Send + 'static, tail: Tail, events: Sender<Event>) -> JoinHandle<()> {
     thread::spawn(move || {
         for chunk in BufReader::new(stream).split(b'\n') {
             let Ok(chunk) = chunk else { break };
@@ -55,7 +57,7 @@ fn read_lines(stream: impl Read + Send + 'static, tail: Tail, events: Sender<Eve
             }
             tail.push_back(line.clone());
             drop(tail);
-            let _ = events.send(Event::Log(line));
+            let _ = events.send(Event::Log(origin, line));
         }
     })
 }
@@ -68,13 +70,13 @@ impl Engine {
         args: &[&std::ffi::OsStr],
         events: &Sender<Event>,
         pids: &Path,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, Msg> {
         let file = format!("{name}{}", std::env::consts::EXE_SUFFIX);
         let mut command = Command::new(engines_dir.join(file));
         command.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
         #[cfg(windows)]
         std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000); // CREATE_NO_WINDOW
-        let mut child = command.spawn().map_err(|e| format!("{name} не запустился: {e}"))?;
+        let mut child = command.spawn().map_err(|e| Msg::new("engineNotStarted").arg("name", name).arg("error", e))?;
         // Сразу, до стартовой паузы: убитое в это время приложение должно найти
         // свой движок при следующем запуске.
         let _ = std::fs::OpenOptions::new()
@@ -83,9 +85,10 @@ impl Engine {
             .open(pids)
             .and_then(|mut file| std::io::Write::write_all(&mut file, format!("{}\n", child.id()).as_bytes()));
         let tail = Tail::default();
+        let origin = if name == "xray" { LogOrigin::Xray } else { LogOrigin::Singbox };
         let readers = vec![
-            read_lines(child.stdout.take().expect("piped"), tail.clone(), events.clone()),
-            read_lines(child.stderr.take().expect("piped"), tail.clone(), events.clone()),
+            read_lines(origin, child.stdout.take().expect("piped"), tail.clone(), events.clone()),
+            read_lines(origin, child.stderr.take().expect("piped"), tail.clone(), events.clone()),
         ];
         let mut engine = Self {
             name,
@@ -106,7 +109,7 @@ impl Engine {
     }
 
     /// `Some`, если процесс завершился: строка FATAL/ERROR из лога или код.
-    pub fn exit_reason(&mut self) -> Option<String> {
+    pub fn exit_reason(&mut self) -> Option<Msg> {
         let status = self.child.try_wait().ok()??;
         // Дочитываем вывод, но не ждём вечно: пайп могли унаследовать.
         let started = Instant::now();
@@ -119,8 +122,8 @@ impl Engine {
             upper.contains("FATAL") || upper.contains("ERROR")
         });
         Some(match fatal {
-            Some(line) => line.clone(),
-            None => format!("{} завершился (код {})", self.name, status.code().unwrap_or(-1)),
+            Some(line) => Msg::new("rawError").arg("error", line),
+            None => Msg::new("engineExited").arg("name", self.name).arg("code", status.code().unwrap_or(-1)),
         })
     }
 }

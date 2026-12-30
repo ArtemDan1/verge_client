@@ -1,8 +1,17 @@
 pub mod config;
 pub mod connection;
+pub mod connections;
 mod engine;
+pub mod deep_link;
+pub mod hotkey;
+pub mod log;
+pub mod message;
 pub mod models;
+pub mod node_editor;
+pub mod ping;
+pub mod probe;
 pub mod storage;
 pub mod subscription;
 pub mod sysproxy;
 mod traffic;
+pub mod update;

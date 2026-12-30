@@ -995,4 +995,49 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get hotkeyClear => 'Supprimer le raccourci';
+
+  @override
+  String get tunLater => 'Le mode TUN arrivera dans la prochaine version';
+
+  @override
+  String get nodeNotSelected => 'Aucun serveur sélectionné';
+
+  @override
+  String portBusy(Object port) {
+    return 'Le port $port est déjà utilisé par une autre application';
+  }
+
+  @override
+  String engineNotStarted(Object name, Object error) {
+    return '$name n’a pas démarré : $error';
+  }
+
+  @override
+  String engineExited(Object name, Object code) {
+    return '$name s’est arrêté (code $code)';
+  }
+
+  @override
+  String systemProxyFailed(Object error) {
+    return 'Proxy système : $error';
+  }
+
+  @override
+  String saveFailed(Object error) {
+    return 'Impossible d’enregistrer les réglages : $error';
+  }
+
+  @override
+  String get profileNotFound => 'Abonnement introuvable';
+
+  @override
+  String get serverNotFound => 'Serveur introuvable';
+
+  @override
+  String get routingNotFound => 'Ensemble de règles introuvable';
+
+  @override
+  String rawError(Object error) {
+    return '$error';
+  }
 }

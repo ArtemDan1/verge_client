@@ -63,3 +63,4 @@ AGENTS.md
 /target/
 /app/node_modules/
 /app/dist/
+/app/src/i18n/locales/

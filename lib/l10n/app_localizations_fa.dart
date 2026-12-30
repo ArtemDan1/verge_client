@@ -983,4 +983,49 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get hotkeyClear => 'حذف میان‌بر';
+
+  @override
+  String get tunLater => 'TUN در نسخهٔ بعدی اضافه می‌شود';
+
+  @override
+  String get nodeNotSelected => 'سروری انتخاب نشده است';
+
+  @override
+  String portBusy(Object port) {
+    return 'درگاه $port را برنامهٔ دیگری گرفته است';
+  }
+
+  @override
+  String engineNotStarted(Object name, Object error) {
+    return '$name اجرا نشد: $error';
+  }
+
+  @override
+  String engineExited(Object name, Object code) {
+    return '$name متوقف شد (کد $code)';
+  }
+
+  @override
+  String systemProxyFailed(Object error) {
+    return 'پروکسی سیستم: $error';
+  }
+
+  @override
+  String saveFailed(Object error) {
+    return 'ذخیرهٔ تنظیمات ناموفق بود: $error';
+  }
+
+  @override
+  String get profileNotFound => 'اشتراک پیدا نشد';
+
+  @override
+  String get serverNotFound => 'سرور پیدا نشد';
+
+  @override
+  String get routingNotFound => 'مجموعه‌قواعد پیدا نشد';
+
+  @override
+  String rawError(Object error) {
+    return '$error';
+  }
 }

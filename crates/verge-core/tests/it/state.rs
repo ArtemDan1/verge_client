@@ -57,3 +57,44 @@ fn broken_file_is_preserved() {
     let backup = dir.path().join("state.json.broken");
     assert_eq!(std::fs::read_to_string(backup).unwrap(), "{не json");
 }
+
+#[test]
+fn second_broken_file_keeps_first_backup() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("state.json");
+    for text in ["{первый", "{второй"] {
+        std::fs::write(&path, text).unwrap();
+        load_state(&path).unwrap();
+    }
+    let read = |name: &str| std::fs::read_to_string(dir.path().join(name)).unwrap();
+    assert_eq!(read("state.json.broken"), "{первый");
+    assert_eq!(read("state.json.broken.1"), "{второй");
+}
+
+/// Dart не ограничивает порт: одна кривая нода не должна уносить все профили.
+#[test]
+fn node_with_bad_port_is_skipped() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("state.json");
+    let node = |name: &str, port: u32| {
+        format!(r#"{{"name":"{name}","protocol":"vless","host":"h","port":{port},"params":{{}}}}"#)
+    };
+    let text = format!(
+        r#"{{"profiles":[
+            {{"id":"p","name":"n","url":"u","selectedNodeIndex":2,"nodes":[{},{},{}]}},
+            {{"id":"q","name":"m","url":"u","selectedNodeIndex":0,"nodes":[{}]}}]}}"#,
+        node("a", 1),
+        node("bad", 70000),
+        node("c", 3),
+        node("d", 4),
+    );
+    std::fs::write(&path, text).unwrap();
+
+    let state = load_state(&path).unwrap();
+
+    let names: Vec<&str> = state.profiles[0].nodes.iter().map(|n| n.name.as_str()).collect();
+    assert_eq!(names, ["a", "c"]);
+    // Выбранной остаётся та же нода.
+    assert_eq!(state.profiles[0].selected_node_index, Some(1));
+    assert_eq!(state.profiles[1].nodes.len(), 1);
+}

@@ -282,5 +282,16 @@
   "hotkeyNotSet": "تنظیم نشده",
   "hotkeyPress": "کلیدهای میان‌بر را فشار دهید…",
   "hotkeyNeedsModifier": "Ctrl، Alt یا ⌘/Win را اضافه کنید",
-  "hotkeyClear": "حذف میان‌بر"
+  "hotkeyClear": "حذف میان‌بر",
+  "tunLater": "TUN در نسخهٔ بعدی اضافه می‌شود",
+  "nodeNotSelected": "سروری انتخاب نشده است",
+  "portBusy": "درگاه {port} را برنامهٔ دیگری گرفته است",
+  "engineNotStarted": "{name} اجرا نشد: {error}",
+  "engineExited": "{name} متوقف شد (کد {code})",
+  "systemProxyFailed": "پروکسی سیستم: {error}",
+  "saveFailed": "ذخیرهٔ تنظیمات ناموفق بود: {error}",
+  "profileNotFound": "اشتراک پیدا نشد",
+  "serverNotFound": "سرور پیدا نشد",
+  "routingNotFound": "مجموعه‌قواعد پیدا نشد",
+  "rawError": "{error}"
 }

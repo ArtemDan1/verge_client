@@ -991,4 +991,49 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get hotkeyClear => 'Quitar atajo';
+
+  @override
+  String get tunLater => 'TUN llegará en la próxima versión';
+
+  @override
+  String get nodeNotSelected => 'No hay servidor seleccionado';
+
+  @override
+  String portBusy(Object port) {
+    return 'El puerto $port ya lo usa otra aplicación';
+  }
+
+  @override
+  String engineNotStarted(Object name, Object error) {
+    return '$name no se inició: $error';
+  }
+
+  @override
+  String engineExited(Object name, Object code) {
+    return '$name se cerró (código $code)';
+  }
+
+  @override
+  String systemProxyFailed(Object error) {
+    return 'Proxy del sistema: $error';
+  }
+
+  @override
+  String saveFailed(Object error) {
+    return 'No se pudieron guardar los ajustes: $error';
+  }
+
+  @override
+  String get profileNotFound => 'Suscripción no encontrada';
+
+  @override
+  String get serverNotFound => 'Servidor no encontrado';
+
+  @override
+  String get routingNotFound => 'Conjunto de reglas no encontrado';
+
+  @override
+  String rawError(Object error) {
+    return '$error';
+  }
 }

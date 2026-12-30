@@ -990,4 +990,49 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get hotkeyClear => 'Remover atalho';
+
+  @override
+  String get tunLater => 'O TUN chega na próxima versão';
+
+  @override
+  String get nodeNotSelected => 'Nenhum servidor selecionado';
+
+  @override
+  String portBusy(Object port) {
+    return 'A porta $port já está em uso por outro app';
+  }
+
+  @override
+  String engineNotStarted(Object name, Object error) {
+    return '$name não iniciou: $error';
+  }
+
+  @override
+  String engineExited(Object name, Object code) {
+    return '$name encerrou (código $code)';
+  }
+
+  @override
+  String systemProxyFailed(Object error) {
+    return 'Proxy do sistema: $error';
+  }
+
+  @override
+  String saveFailed(Object error) {
+    return 'Falha ao salvar as configurações: $error';
+  }
+
+  @override
+  String get profileNotFound => 'Assinatura não encontrada';
+
+  @override
+  String get serverNotFound => 'Servidor não encontrado';
+
+  @override
+  String get routingNotFound => 'Conjunto de regras não encontrado';
+
+  @override
+  String rawError(Object error) {
+    return '$error';
+  }
 }

@@ -985,4 +985,49 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get hotkeyClear => 'إزالة الاختصار';
+
+  @override
+  String get tunLater => 'سيتوفر TUN في الإصدار القادم';
+
+  @override
+  String get nodeNotSelected => 'لم يتم اختيار خادم';
+
+  @override
+  String portBusy(Object port) {
+    return 'المنفذ $port مستخدم من تطبيق آخر';
+  }
+
+  @override
+  String engineNotStarted(Object name, Object error) {
+    return 'تعذر تشغيل $name: $error';
+  }
+
+  @override
+  String engineExited(Object name, Object code) {
+    return 'توقف $name (الرمز $code)';
+  }
+
+  @override
+  String systemProxyFailed(Object error) {
+    return 'وكيل النظام: $error';
+  }
+
+  @override
+  String saveFailed(Object error) {
+    return 'تعذر حفظ الإعدادات: $error';
+  }
+
+  @override
+  String get profileNotFound => 'الاشتراك غير موجود';
+
+  @override
+  String get serverNotFound => 'الخادم غير موجود';
+
+  @override
+  String get routingNotFound => 'مجموعة القواعد غير موجودة';
+
+  @override
+  String rawError(Object error) {
+    return '$error';
+  }
 }

@@ -5,6 +5,7 @@ use std::process::Command;
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 
+use verge_core::message::Msg;
 use verge_core::connection::{ConnectRequest, Connection, Event, kill_orphans};
 use verge_core::models::*;
 use verge_core::subscription::parse_share_link;
@@ -91,10 +92,10 @@ fn wait_for(what: &str, mut done: impl FnMut() -> bool) {
     }
 }
 
-fn error(result: Result<Connection, verge_core::connection::ConnectError>) -> String {
+fn error(result: Result<Connection, verge_core::connection::ConnectError>) -> Msg {
     match result {
         Ok(_) => panic!("ожидалась ошибка"),
-        Err(e) => e.to_string(),
+        Err(e) => e.0,
     }
 }
 
@@ -103,7 +104,7 @@ fn early_exit_reports_fatal_line() {
     let stand = stand("printf '\\033[31mFATAL\\033[0m x: bad config\\n'; exit 1", "exit 1");
     let (events, _rx) = mpsc::channel();
     let message = error(Connection::connect(stand.request(VLESS, EngineChoice::Auto), events));
-    assert_eq!(message, "FATAL x: bad config");
+    assert_eq!(message, Msg::new("rawError").arg("error", "FATAL x: bad config"));
     assert!(!stand.proxy.calls().iter().any(|c| c.starts_with("enable")));
 }
 
@@ -113,7 +114,7 @@ fn busy_local_port_fails_without_proxy() {
     let _busy = TcpListener::bind(("127.0.0.1", stand.port)).unwrap();
     let (events, _rx) = mpsc::channel();
     let message = error(Connection::connect(stand.request(VLESS, EngineChoice::Auto), events));
-    assert!(message.contains(&stand.port.to_string()), "{message}");
+    assert_eq!(message, Msg::new("portBusy").arg("port", stand.port));
     assert!(stand.proxy.calls().is_empty());
 }
 
@@ -129,7 +130,7 @@ fn crash_disables_proxy() {
             Event::Crashed(reason) => Some(reason),
             _ => None,
         });
-    assert_eq!(reason.as_deref(), Some("FATAL boom"));
+    assert_eq!(reason, Some(Msg::new("rawError").arg("error", "FATAL boom")));
     assert_eq!(stand.proxy.calls().last().unwrap(), "disable");
 }
 
@@ -152,12 +153,12 @@ fn xray_failure_falls_back_only_in_auto() {
     let stand = stand("exec sleep 30", "echo 'FATAL no xray'; exit 1");
     let (events, rx) = mpsc::channel();
     let connection = Connection::connect(stand.request(HY2, EngineChoice::Auto), events.clone()).unwrap();
-    assert!(rx.try_iter().any(|e| matches!(e, Event::Log(line) if line.contains("sing-box"))));
+    assert!(rx.try_iter().any(|e| matches!(e, Event::Message(m) if m.key == "xrayFailedFallback")));
     drop(connection);
 
     let calls = stand.proxy.calls().len();
     let message = error(Connection::connect(stand.request(HY2, EngineChoice::Xray), events));
-    assert!(message.contains("Xray"), "{message}");
+    assert_eq!(message, Msg::new("xrayStartFailed").arg("error", "FATAL no xray"));
     assert_eq!(stand.proxy.calls().len(), calls);
 }
 

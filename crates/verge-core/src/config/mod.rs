@@ -2,6 +2,7 @@
 //! работает нижним звеном цепочки.
 
 mod geo;
+pub mod geo_update;
 mod routing;
 mod singbox;
 mod xray;

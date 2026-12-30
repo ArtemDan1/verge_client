@@ -603,5 +603,22 @@
   "hotkeyNotSet": "Not set",
   "hotkeyPress": "Press a shortcut…",
   "hotkeyNeedsModifier": "Add Ctrl, Alt or ⌘/Win",
-  "hotkeyClear": "Remove shortcut"
+  "hotkeyClear": "Remove shortcut",
+  "tunLater": "TUN arrives in the next version",
+  "nodeNotSelected": "No server selected",
+  "portBusy": "Port {port} is already used by another app",
+  "@portBusy": {"placeholders": {"port": {"type": "Object"}}},
+  "engineNotStarted": "{name} did not start: {error}",
+  "@engineNotStarted": {"placeholders": {"name": {"type": "Object"}, "error": {"type": "Object"}}},
+  "engineExited": "{name} exited (code {code})",
+  "@engineExited": {"placeholders": {"name": {"type": "Object"}, "code": {"type": "Object"}}},
+  "systemProxyFailed": "System proxy: {error}",
+  "@systemProxyFailed": {"placeholders": {"error": {"type": "Object"}}},
+  "saveFailed": "Failed to save settings: {error}",
+  "@saveFailed": {"placeholders": {"error": {"type": "Object"}}},
+  "profileNotFound": "Subscription not found",
+  "serverNotFound": "Server not found",
+  "routingNotFound": "Rule set not found",
+  "rawError": "{error}",
+  "@rawError": {"placeholders": {"error": {"type": "Object"}}}
 }

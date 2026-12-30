@@ -282,5 +282,16 @@
   "hotkeyNotSet": "غير معيّن",
   "hotkeyPress": "اضغط على الاختصار…",
   "hotkeyNeedsModifier": "أضف Ctrl أو Alt أو ⌘/Win",
-  "hotkeyClear": "إزالة الاختصار"
+  "hotkeyClear": "إزالة الاختصار",
+  "tunLater": "سيتوفر TUN في الإصدار القادم",
+  "nodeNotSelected": "لم يتم اختيار خادم",
+  "portBusy": "المنفذ {port} مستخدم من تطبيق آخر",
+  "engineNotStarted": "تعذر تشغيل {name}: {error}",
+  "engineExited": "توقف {name} (الرمز {code})",
+  "systemProxyFailed": "وكيل النظام: {error}",
+  "saveFailed": "تعذر حفظ الإعدادات: {error}",
+  "profileNotFound": "الاشتراك غير موجود",
+  "serverNotFound": "الخادم غير موجود",
+  "routingNotFound": "مجموعة القواعد غير موجودة",
+  "rawError": "{error}"
 }

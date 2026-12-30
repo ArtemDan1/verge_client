@@ -1,4 +1,6 @@
 
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap');
+
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn-vue/tailwind.css";
@@ -32,6 +34,8 @@
     --color-cobalt-soft: var(--cobalt-soft);
     --color-cobalt-soft-border: var(--cobalt-soft-border);
     --color-radio-off: var(--radio-off);
+    --color-cobalt-chip: var(--cobalt-chip);
+    --color-success-chip: var(--success-chip);
     --color-success: var(--success);
     --color-success-text: var(--success-text);
     --color-success-soft: var(--success-soft);
@@ -77,7 +81,8 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
+:root,
+.light-preview {
   --background: #FFFFFF;
   --foreground: #1C1B18;
   --card: #FFFFFF;
@@ -114,6 +119,18 @@
   --cobalt-soft: #F2F5FF;
   --cobalt-soft-border: #D6DFFF;
   --radio-off: #CFCBC1;
+  --cobalt-chip: #E8EDFF;
+  --success-chip: #E3F4EA;
+  --origin-app: #6D4ED0;
+  --exceptions: #7C5CD6;
+  --origin-xray: #0F7A7C;
+  --tile-1: #3D6BE0;
+  --tile-2: #2A8FBF;
+  --tile-3: #6B6860;
+  --tile-4: #5865C9;
+  --tile-5: #1F8A5B;
+  --tile-6: #B0602A;
+  --tile-7: #8A4FBF;
   --success: #1F9D55;
   --success-text: #177A42;
   --success-soft: #F3FAF6;
@@ -167,6 +184,11 @@
   --cobalt-soft: #1F2438;
   --cobalt-soft-border: #323C66;
   --radio-off: #4A4740;
+  --cobalt-chip: color-mix(in srgb, #4169FF 18%, transparent);
+  --success-chip: color-mix(in srgb, #2FB36B 18%, transparent);
+  --origin-app: #B9A4F5;
+  --exceptions: #A58BF0;
+  --origin-xray: #6ECFD0;
   --success: #2FB36B;
   --success-text: #6FD69B;
   --success-soft: #18251D;

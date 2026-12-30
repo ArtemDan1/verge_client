@@ -4,7 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/arb2json.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/arb2json.mjs",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "tauri": "tauri"
@@ -18,10 +20,12 @@
     "@vueuse/core": "^15.1.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "intl-messageformat": "^13.0.0",
     "reka-ui": "^2.13.1",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0",
     "vue": "^3.5.13",
+    "vue-i18n": "^11.7.3",
     "vue-sonner": "^2.1.0"
   },
   "devDependencies": {

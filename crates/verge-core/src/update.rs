@@ -1,0 +1,78 @@
+//! Новые версии из GitHub Releases и версии вшитых движков.
+
+use std::cmp::Ordering;
+use std::path::Path;
+use std::time::Duration;
+
+use reqwest::Client;
+use serde::Serialize;
+use serde_json::Value;
+
+use crate::message::Msg;
+
+const LATEST: &str = "https://api.github.com/repos/ArtemDan1/verge_client/releases/latest";
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateInfo {
+    pub version: String,
+    pub release_url: String,
+}
+
+/// Версии приложения — дата релиза ГГГГ.М.Д; старые 1.x меньше любой даты.
+pub fn compare_versions(a: &str, b: &str) -> Ordering {
+    let parse = |v: &str| -> Vec<u64> {
+        let v = v.trim().trim_start_matches(['v', 'V']);
+        let v = v.split('+').next().unwrap_or_default();
+        v.split('.').map(|p| p.trim().parse().unwrap_or(0)).collect()
+    };
+    let (mut a, mut b) = (parse(a), parse(b));
+    let len = a.len().max(b.len());
+    a.resize(len, 0);
+    b.resize(len, 0);
+    a.cmp(&b)
+}
+
+pub async fn check(current: &str) -> Result<Option<UpdateInfo>, Msg> {
+    // Имя ассета в релизе задаёт человек, поэтому смотрим только расширение.
+    check_at(LATEST, current, if cfg!(windows) { ".exe" } else { ".pkg" }).await
+}
+
+pub async fn check_at(url: &str, current: &str, suffix: &str) -> Result<Option<UpdateInfo>, Msg> {
+    let failed = |error: String| Msg::new("updateCheckFailed").arg("error", error);
+    let builder = Client::builder().timeout(Duration::from_secs(20)).user_agent("verge");
+    let client = crate::probe::through(builder, None).map_err(|e| failed(e.to_string()))?;
+    let request = client.get(url).header("Accept", "application/vnd.github+json");
+    let response = request.send().await.map_err(|e| failed(e.without_url().to_string()))?;
+    // Нет опубликованных релизов — это не ошибка.
+    match response.status().as_u16() {
+        200 => {}
+        404 => return Ok(None),
+        status => return Err(failed(format!("GitHub API {status}"))),
+    }
+    let body = response.bytes().await.map_err(|e| failed(e.without_url().to_string()))?;
+    let release: Value = serde_json::from_slice(&body).map_err(|e| failed(e.to_string()))?;
+    let text = |key: &str| release[key].as_str().unwrap_or_default().to_string();
+    let installer = release["assets"].as_array().into_iter().flatten().any(|a| {
+        a["name"].as_str().is_some_and(|n| n.to_lowercase().ends_with(suffix))
+            && a["browser_download_url"].is_string()
+    });
+    let version = text("tag_name");
+    let newer = compare_versions(&version, current) == Ordering::Greater;
+    Ok((installer && newer).then(|| UpdateInfo { version, release_url: text("html_url") }))
+}
+
+/// Версия — это слово с номером `word` в первой строке вывода `<движок> version`.
+pub fn engine_version(output: &str, word: usize) -> String {
+    let first = output.lines().next().unwrap_or_default();
+    first.split_whitespace().nth(word).unwrap_or("unknown").to_string()
+}
+
+/// Версии sing-box и Xray из каталога движков.
+pub fn engine_versions(engines_dir: &Path) -> (String, String) {
+    let version = |name: &str, word| {
+        let path = engines_dir.join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
+        engine_version(&crate::subscription::output(path, &["version"]), word)
+    };
+    (version("sing-box", 2), version("xray", 1))
+}

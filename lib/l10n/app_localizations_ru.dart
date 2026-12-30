@@ -991,4 +991,49 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get hotkeyClear => 'Убрать сочетание';
+
+  @override
+  String get tunLater => 'TUN появится в следующей версии';
+
+  @override
+  String get nodeNotSelected => 'Сервер не выбран';
+
+  @override
+  String portBusy(Object port) {
+    return 'Порт $port уже занят другим приложением';
+  }
+
+  @override
+  String engineNotStarted(Object name, Object error) {
+    return '$name не запустился: $error';
+  }
+
+  @override
+  String engineExited(Object name, Object code) {
+    return '$name завершился (код $code)';
+  }
+
+  @override
+  String systemProxyFailed(Object error) {
+    return 'Системный прокси: $error';
+  }
+
+  @override
+  String saveFailed(Object error) {
+    return 'Не удалось сохранить настройки: $error';
+  }
+
+  @override
+  String get profileNotFound => 'Подписка не найдена';
+
+  @override
+  String get serverNotFound => 'Сервер не найден';
+
+  @override
+  String get routingNotFound => 'Набор правил не найден';
+
+  @override
+  String rawError(Object error) {
+    return '$error';
+  }
 }

@@ -1,4 +1,6 @@
-const units = ["B", "KB", "MB", "GB", "TB"];
+import { t } from "@/i18n";
+
+const units = ["unitB", "unitKB", "unitMB", "unitGB", "unitTB"] as const;
 
 /** Байты без дробной части, начиная с KB — один знак. */
 export function formatBytes(bytes: number): string {
@@ -8,10 +10,17 @@ export function formatBytes(bytes: number): string {
     value /= 1024;
     unit++;
   }
-  return unit === 0 ? `${Math.trunc(value)} B` : `${value.toFixed(1)} ${units[unit]}`;
+  return `${unit === 0 ? Math.trunc(value) : value.toFixed(1)} ${t(units[unit])}`;
 }
 
 export const formatSpeed = (bytesPerSecond: number) => `${formatBytes(bytesPerSecond)}/s`;
+
+/** дд.мм.гггг — как в Dart-версии, на всех языках. */
+export function formatDate(ms: number): string {
+  const date = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}`;
+}
 
 /** H:MM:SS, часы без ведущего нуля. */
 export function formatDuration(seconds: number): string {

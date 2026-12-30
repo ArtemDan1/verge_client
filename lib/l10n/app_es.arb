@@ -282,5 +282,16 @@
   "hotkeyNotSet": "Sin asignar",
   "hotkeyPress": "Pulsa un atajo…",
   "hotkeyNeedsModifier": "Añade Ctrl, Alt o ⌘/Win",
-  "hotkeyClear": "Quitar atajo"
+  "hotkeyClear": "Quitar atajo",
+  "tunLater": "TUN llegará en la próxima versión",
+  "nodeNotSelected": "No hay servidor seleccionado",
+  "portBusy": "El puerto {port} ya lo usa otra aplicación",
+  "engineNotStarted": "{name} no se inició: {error}",
+  "engineExited": "{name} se cerró (código {code})",
+  "systemProxyFailed": "Proxy del sistema: {error}",
+  "saveFailed": "No se pudieron guardar los ajustes: {error}",
+  "profileNotFound": "Suscripción no encontrada",
+  "serverNotFound": "Servidor no encontrado",
+  "routingNotFound": "Conjunto de reglas no encontrado",
+  "rawError": "{error}"
 }

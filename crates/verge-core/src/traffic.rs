@@ -12,6 +12,7 @@ use serde_json::Value;
 
 use crate::config::ClashApi;
 use crate::connection::Event;
+use crate::connections::parse_connections;
 
 const TICK: Duration = Duration::from_millis(500);
 
@@ -28,13 +29,16 @@ pub(crate) fn watch(api: ClashApi, stop: Arc<AtomicBool>, events: Sender<Event>)
     }
 }
 
-/// `/traffic` несёт скорости, `/connections` — суммы за сессию.
-fn parse(path: &str, json: &Value) -> Event {
+/// `/traffic` несёт скорости, `/connections` — суммы за сессию и сам список.
+fn parse(path: &str, json: &Value) -> Vec<Event> {
     let number = |key: &str| json[key].as_u64().unwrap_or(0);
     if path == "traffic" {
-        Event::Traffic { up: number("up"), down: number("down") }
+        vec![Event::Traffic { up: number("up"), down: number("down") }]
     } else {
-        Event::Totals { up: number("uploadTotal"), down: number("downloadTotal") }
+        vec![
+            Event::Totals { up: number("uploadTotal"), down: number("downloadTotal") },
+            Event::Connections(parse_connections(json)),
+        ]
     }
 }
 
@@ -48,7 +52,9 @@ fn read(api: &ClashApi, path: &str, stop: &AtomicBool, events: &Sender<Event>) -
         match socket.read() {
             Ok(tungstenite::Message::Text(text)) => {
                 let json: Value = serde_json::from_str(&text).ok()?;
-                events.send(parse(path, &json)).ok()?;
+                for event in parse(path, &json) {
+                    events.send(event).ok()?;
+                }
             }
             Ok(_) => {}
             Err(tungstenite::Error::Io(e)) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
@@ -96,15 +102,16 @@ mod tests {
         let (events, rx) = mpsc::channel();
         let stop = Arc::new(AtomicBool::new(false));
         watch(fake_api(), stop.clone(), events);
-        let (mut speed, mut totals) = (None, None);
-        while speed.is_none() || totals.is_none() {
+        let (mut speed, mut totals, mut connections) = (None, None, None);
+        while speed.is_none() || totals.is_none() || connections.is_none() {
             match rx.recv_timeout(Duration::from_secs(2)).expect("нет события") {
                 Event::Traffic { up, down } => speed = Some((up, down)),
                 Event::Totals { up, down } => totals = Some((up, down)),
+                Event::Connections(list) => connections = Some(list.len()),
                 _ => {}
             }
         }
         stop.store(true, Ordering::Relaxed);
-        assert_eq!((speed, totals), (Some((5, 7)), Some((100, 200))));
+        assert_eq!((speed, totals, connections), (Some((5, 7)), Some((100, 200)), Some(0)));
     }
 }

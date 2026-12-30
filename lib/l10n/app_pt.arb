@@ -282,5 +282,16 @@
   "hotkeyNotSet": "Não definido",
   "hotkeyPress": "Pressione um atalho…",
   "hotkeyNeedsModifier": "Adicione Ctrl, Alt ou ⌘/Win",
-  "hotkeyClear": "Remover atalho"
+  "hotkeyClear": "Remover atalho",
+  "tunLater": "O TUN chega na próxima versão",
+  "nodeNotSelected": "Nenhum servidor selecionado",
+  "portBusy": "A porta {port} já está em uso por outro app",
+  "engineNotStarted": "{name} não iniciou: {error}",
+  "engineExited": "{name} encerrou (código {code})",
+  "systemProxyFailed": "Proxy do sistema: {error}",
+  "saveFailed": "Falha ao salvar as configurações: {error}",
+  "profileNotFound": "Assinatura não encontrada",
+  "serverNotFound": "Servidor não encontrado",
+  "routingNotFound": "Conjunto de regras não encontrado",
+  "rawError": "{error}"
 }

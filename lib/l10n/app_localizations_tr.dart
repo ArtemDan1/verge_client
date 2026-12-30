@@ -982,4 +982,49 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get hotkeyClear => 'Kısayolu kaldır';
+
+  @override
+  String get tunLater => 'TUN sonraki sürümde gelecek';
+
+  @override
+  String get nodeNotSelected => 'Sunucu seçilmedi';
+
+  @override
+  String portBusy(Object port) {
+    return '$port portu başka bir uygulama tarafından kullanılıyor';
+  }
+
+  @override
+  String engineNotStarted(Object name, Object error) {
+    return '$name başlatılamadı: $error';
+  }
+
+  @override
+  String engineExited(Object name, Object code) {
+    return '$name kapandı (kod $code)';
+  }
+
+  @override
+  String systemProxyFailed(Object error) {
+    return 'Sistem proxy’si: $error';
+  }
+
+  @override
+  String saveFailed(Object error) {
+    return 'Ayarlar kaydedilemedi: $error';
+  }
+
+  @override
+  String get profileNotFound => 'Abonelik bulunamadı';
+
+  @override
+  String get serverNotFound => 'Sunucu bulunamadı';
+
+  @override
+  String get routingNotFound => 'Kural seti bulunamadı';
+
+  @override
+  String rawError(Object error) {
+    return '$error';
+  }
 }

@@ -49,7 +49,7 @@ impl SystemProxy for NativeProxy {
             key.set_value("ProxyOverride", &BYPASS)?;
             key.set_value("ProxyEnable", &1u32)
         };
-        write().map_err(|e| format!("системный прокси: {e}"))?;
+        write().map_err(|e| e.to_string())?;
         self.enabled.store(true, Ordering::Relaxed);
         notify();
         Ok(())

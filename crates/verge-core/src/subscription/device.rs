@@ -59,9 +59,13 @@ impl DeviceIdentity {
     }
 }
 
-fn output(program: &str, args: &[&str]) -> String {
-    Command::new(program)
-        .args(args)
+pub(crate) fn output(program: impl AsRef<std::ffi::OsStr>, args: &[&str]) -> String {
+    let mut command = Command::new(program);
+    command.args(args);
+    // Иначе у окна приложения на миг всплывает консоль.
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000); // CREATE_NO_WINDOW
+    command
         .output()
         .ok()
         .filter(|o| o.status.success())

@@ -282,5 +282,16 @@
   "hotkeyNotSet": "Nicht festgelegt",
   "hotkeyPress": "Kürzel drücken…",
   "hotkeyNeedsModifier": "Ctrl, Alt oder ⌘/Win hinzufügen",
-  "hotkeyClear": "Kürzel entfernen"
+  "hotkeyClear": "Kürzel entfernen",
+  "tunLater": "TUN folgt in der nächsten Version",
+  "nodeNotSelected": "Kein Server ausgewählt",
+  "portBusy": "Port {port} wird bereits von einer anderen App verwendet",
+  "engineNotStarted": "{name} wurde nicht gestartet: {error}",
+  "engineExited": "{name} wurde beendet (Code {code})",
+  "systemProxyFailed": "Systemproxy: {error}",
+  "saveFailed": "Einstellungen konnten nicht gespeichert werden: {error}",
+  "profileNotFound": "Abonnement nicht gefunden",
+  "serverNotFound": "Server nicht gefunden",
+  "routingNotFound": "Regelsatz nicht gefunden",
+  "rawError": "{error}"
 }

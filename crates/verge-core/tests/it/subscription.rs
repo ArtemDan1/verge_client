@@ -284,3 +284,15 @@ async fn pasted_links_are_parsed_without_network() {
     let result = load_subscription("vless://u@h:443#A", &device("h")).await.unwrap();
     assert_eq!(result.nodes[0].name, "A");
 }
+
+#[tokio::test]
+async fn network_error_keeps_cause_without_url() {
+    // Порт только что освободили: на нём никто не слушает.
+    let port = TcpListener::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap().port();
+    let url = format!("http://127.0.0.1:{port}/secret-token");
+
+    let error = load_subscription(&url, &DeviceIdentity::default()).await.unwrap_err().to_string();
+
+    assert!(error.to_lowercase().contains("refused"), "причина потеряна: {error}");
+    assert!(!error.contains("secret-token"), "в тексте ссылка: {error}");
+}

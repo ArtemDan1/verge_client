@@ -960,4 +960,49 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get hotkeyClear => '移除快捷键';
+
+  @override
+  String get tunLater => 'TUN 将在下一版本中提供';
+
+  @override
+  String get nodeNotSelected => '未选择服务器';
+
+  @override
+  String portBusy(Object port) {
+    return '端口 $port 已被其他应用占用';
+  }
+
+  @override
+  String engineNotStarted(Object name, Object error) {
+    return '$name 未能启动：$error';
+  }
+
+  @override
+  String engineExited(Object name, Object code) {
+    return '$name 已退出（代码 $code）';
+  }
+
+  @override
+  String systemProxyFailed(Object error) {
+    return '系统代理：$error';
+  }
+
+  @override
+  String saveFailed(Object error) {
+    return '无法保存设置：$error';
+  }
+
+  @override
+  String get profileNotFound => '未找到订阅';
+
+  @override
+  String get serverNotFound => '未找到服务器';
+
+  @override
+  String get routingNotFound => '未找到规则集';
+
+  @override
+  String rawError(Object error) {
+    return '$error';
+  }
 }

@@ -989,4 +989,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hotkeyClear => 'Remove shortcut';
+
+  @override
+  String get tunLater => 'TUN arrives in the next version';
+
+  @override
+  String get nodeNotSelected => 'No server selected';
+
+  @override
+  String portBusy(Object port) {
+    return 'Port $port is already used by another app';
+  }
+
+  @override
+  String engineNotStarted(Object name, Object error) {
+    return '$name did not start: $error';
+  }
+
+  @override
+  String engineExited(Object name, Object code) {
+    return '$name exited (code $code)';
+  }
+
+  @override
+  String systemProxyFailed(Object error) {
+    return 'System proxy: $error';
+  }
+
+  @override
+  String saveFailed(Object error) {
+    return 'Failed to save settings: $error';
+  }
+
+  @override
+  String get profileNotFound => 'Subscription not found';
+
+  @override
+  String get serverNotFound => 'Server not found';
+
+  @override
+  String get routingNotFound => 'Rule set not found';
+
+  @override
+  String rawError(Object error) {
+    return '$error';
+  }
 }
