@@ -985,9 +985,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get hotkeyClear => 'حذف میان‌بر';
 
   @override
-  String get tunLater => 'TUN در نسخهٔ بعدی اضافه می‌شود';
-
-  @override
   String get nodeNotSelected => 'سروری انتخاب نشده است';
 
   @override

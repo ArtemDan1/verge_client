@@ -1,0 +1,35 @@
+#!/bin/bash
+# Запускается от root после распаковки payload. Ставит права на привилегированный
+# helper и LaunchDaemon-плист и (пере)загружает демона в launchd.
+set -e
+
+PLIST=/Library/LaunchDaemons/com.singboxclient.helper.plist
+BIN=/Library/PrivilegedHelperTools/com.singboxclient.helper
+
+chown root:wheel "$BIN"
+chmod 755 "$BIN"
+# Своя копия sing-box демона: её не должен мочь подменить пользователь.
+ENGINE=/Library/PrivilegedHelperTools/com.singboxclient.engine
+chown -R root:wheel "$ENGINE"
+chmod 755 "$ENGINE" "$ENGINE/sing-box"
+chown root:wheel "$PLIST"
+chmod 644 "$PLIST"
+
+# bootout на случай апгрейда (демон уже загружен). Ошибку игнорируем.
+launchctl bootout system "$PLIST" 2>/dev/null || true
+launchctl bootstrap system "$PLIST"
+
+# Перезапуск приложения после апдейта: мы root, поэтому уходим в сессию
+# залогиненного пользователя, иначе окно откроется не у него (или вообще
+# не откроется). Любая ошибка здесь не должна валить установку.
+APP=/Applications/Verge.app
+CONSOLE_USER="$(stat -f '%Su' /dev/console 2>/dev/null || true)"
+if [ -d "$APP" ] && [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ]; then
+  CONSOLE_UID="$(id -u "$CONSOLE_USER" 2>/dev/null || true)"
+  if [ -n "$CONSOLE_UID" ]; then
+    launchctl asuser "$CONSOLE_UID" sudo -u "$CONSOLE_USER" \
+      open -a "$APP" 2>/dev/null || true
+  fi
+fi
+
+exit 0

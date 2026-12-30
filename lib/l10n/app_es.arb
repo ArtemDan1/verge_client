@@ -283,7 +283,6 @@
   "hotkeyPress": "Pulsa un atajo…",
   "hotkeyNeedsModifier": "Añade Ctrl, Alt o ⌘/Win",
   "hotkeyClear": "Quitar atajo",
-  "tunLater": "TUN llegará en la próxima versión",
   "nodeNotSelected": "No hay servidor seleccionado",
   "portBusy": "El puerto {port} ya lo usa otra aplicación",
   "engineNotStarted": "{name} no se inició: {error}",

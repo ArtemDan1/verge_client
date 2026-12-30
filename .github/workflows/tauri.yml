@@ -1,0 +1,42 @@
+name: Tauri Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feat/**']
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      # Интерфейс раньше тестов: tauri при сборке требует готовый dist.
+      - name: Frontend
+        working-directory: app
+        run: |
+          npm ci
+          npm run build
+
+      - name: Test
+        run: cargo test
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build installer
+        run: pwsh scripts/make_installer.ps1 -Tauri
+
+      # В релиз пока не выкладывается: там должен лежать ровно один .exe, и это
+      # инсталлятор из windows.yml. Переезд релиза — отдельное решение.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verge-tauri-windows-installer
+          path: dist/*.exe
+          retention-days: 14

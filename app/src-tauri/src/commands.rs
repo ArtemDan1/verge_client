@@ -6,13 +6,14 @@ use std::sync::{Arc, OnceLock};
 
 use tauri::{AppHandle, Manager, State};
 use time::OffsetDateTime;
+use tauri_plugin_opener::OpenerExt;
 use verge_core::config::geo_update;
-use verge_core::ping::{for_each_limited, ping};
+use verge_core::ping::{for_each_limited, ping, reachable};
 use verge_core::probe::http_latency;
 use verge_core::deep_link::ImportRequest;
 use verge_core::log::LogEntry;
 use verge_core::message::Msg;
-use verge_core::models::{AppSettings, EngineChoice, NetworkSettings, NodeConfig, RoutingProfile};
+use verge_core::models::{AppSettings, EngineChoice, NetworkSettings, NodeConfig, RoutingProfile, TunnelMode};
 use verge_core::update::{self, engine_versions};
 use verge_core::subscription::{DeviceIdentity, load_subscription, resolve_hwid};
 
@@ -130,6 +131,11 @@ pub fn clear_logs(app: AppHandle) {
 }
 
 #[tauri::command]
+pub async fn set_tunnel_mode(app: AppHandle, mode: TunnelMode) -> Result<(), Msg> {
+    with(app, move |s| s.set_tunnel_mode(mode)).await
+}
+
+#[tauri::command]
 pub async fn update_settings(app: AppHandle, settings: AppSettings) -> Result<(), Msg> {
     with(app, move |s| s.update_settings(settings)).await
 }
@@ -214,10 +220,11 @@ pub async fn update_node(app: AppHandle, profile_id: String, index: usize, name:
 const PING_TIMEOUT: Duration = Duration::from_secs(3);
 
 async fn measure(app: AppHandle, queue: Vec<NodeConfig>) {
+    let bypass = with(app.clone(), |s| Ok(s.bypass())).await.ok().flatten();
     for_each_limited(queue, 8, |node| {
         let app = app.clone();
         async move {
-            let result = ping(&node, PING_TIMEOUT).await;
+            let result = ping(&node, PING_TIMEOUT, bypass).await;
             let _ = with(app, move |s| {
                 s.finish_ping(ping_key(&node), result);
                 Ok(())
@@ -255,7 +262,17 @@ pub async fn refresh_hero_ping(app: AppHandle) -> Result<(), Msg> {
     let (hero, queue) = with(app.clone(), |s| Ok((s.start_hero_ping(), s.start_selected_ping()))).await?;
     let internet = async {
         if let Some(hero) = hero {
-            let ms = http_latency(&hero.url, Some(hero.proxy_port), PING_TIMEOUT).await;
+            let ms = match hero.bypass {
+                // Обычный запрос ушёл бы в туннель и мерил бы его.
+                Some(interface) => match tauri::Url::parse(&hero.url) {
+                    Ok(url) => {
+                        let host = url.host_str().unwrap_or_default();
+                        reachable(host, url.port_or_known_default().unwrap_or(443), PING_TIMEOUT, interface).await
+                    }
+                    Err(_) => None,
+                },
+                None => http_latency(&hero.url, Some(hero.proxy_port), PING_TIMEOUT).await,
+            };
             let _ = with(app.clone(), move |s| {
                 s.finish_hero_ping(hero.generation, ms);
                 Ok(())
@@ -307,6 +324,31 @@ pub async fn check_update(app: AppHandle) -> Result<(), Msg> {
     .await?;
     let result = update::check(VERSION).await;
     with(app, move |s| s.finish_check(result)).await
+}
+
+/// Скачать, отключиться, открыть установщик и выйти.
+#[tauri::command]
+pub async fn install_update(app: AppHandle) -> Result<(), Msg> {
+    let Some(url) = with(app.clone(), |s| Ok(s.start_update_download())).await? else { return Ok(()) };
+    let progress = app.clone();
+    let result = match app.path().temp_dir() {
+        // Сессия под замком может подключаться — проценты его не ждут.
+        Ok(dir) => update::download(&url, &dir, move |percent| {
+            if let Ok(mut session) = progress.state::<Shared>().session.try_lock() {
+                session.set_update_progress(percent);
+            }
+        })
+        .await,
+        Err(e) => Err(Msg::new("updateDownloadFailed").arg("error", e)),
+    };
+    let path = with(app.clone(), move |s| s.finish_update_download(result)).await?;
+    // На Windows это ShellExecute: установщик сам запросит повышение прав.
+    if let Err(e) = app.opener().open_path(path.to_string_lossy(), None::<&str>) {
+        let error = Msg::new("updateDownloadFailed").arg("error", e);
+        return with(app, move |s| s.finish_update_download(Err(error)).map(drop)).await;
+    }
+    app.exit(0);
+    Ok(())
 }
 
 /// Раз в минуту; сессия сама решает, пора ли.

@@ -9,6 +9,7 @@ use verge_core::message::Msg;
 use verge_core::models::*;
 use verge_core::subscription::{parse_share_link, parse_subscription, SubscriptionError};
 use verge_core::sysproxy::SystemProxy;
+use verge_core::tun::{State, Tun};
 use verge_core::update::UpdateInfo;
 
 use super::*;
@@ -125,9 +126,8 @@ fn first_start_copies_flutter_state_and_seeds_presets() {
     old.settings.tunnel_mode = TunnelMode::Tun;
     old.settings.local_port = 3000;
     save_state(&legacy, &old).unwrap();
-    let data_dir = dir.path().join("next");
+    let data_dir = data_dir(&legacy, dir.path(), false).unwrap();
 
-    import_legacy_state(&data_dir, &legacy).unwrap();
     let session = Session::open(
         Paths { data_dir: data_dir.clone(), engines_dir: dir.path().into() },
         Arc::new(FakeProxy::default()),
@@ -136,8 +136,8 @@ fn first_start_copies_flutter_state_and_seeds_presets() {
     .unwrap();
 
     let state = load_state(&data_dir.join("state.json")).unwrap();
-    // TUN здесь ещё нет: копия должна подключаться, оригинал остаётся как был.
-    assert_eq!(state.settings.tunnel_mode, TunnelMode::SystemProxy);
+    // Копия берётся как есть, оригинал остаётся нетронутым.
+    assert_eq!(state.settings.tunnel_mode, TunnelMode::Tun);
     assert_eq!(state.settings.local_port, 3000);
     assert_eq!(state.routing_profiles.len(), 3);
     assert_eq!(state.active_routing_profile_id.as_deref(), Some("preset-all-proxy"));
@@ -147,7 +147,7 @@ fn first_start_copies_flutter_state_and_seeds_presets() {
     // Повторный запуск не перетирает накопленное в next/.
     old.settings.local_port = 4000;
     save_state(&legacy, &old).unwrap();
-    import_legacy_state(&data_dir, &legacy).unwrap();
+    super::data_dir(&legacy, dir.path(), false).unwrap();
     assert_eq!(load_state(&data_dir.join("state.json")).unwrap().settings.local_port, 3000);
 }
 
@@ -248,8 +248,8 @@ fn legacy_import_is_atomic() {
     // Запись срывается: временный файл не создать.
     std::fs::create_dir_all(data_dir.join("state.json.tmp")).unwrap();
 
-    assert!(import_legacy_state(&data_dir, &legacy).is_err());
-    // Полуфабрикат (с TUN) не остаётся — следующий запуск повторит копирование.
+    assert!(super::data_dir(&legacy, dir.path(), false).is_err());
+    // Полуфабрикат не остаётся — следующий запуск повторит копирование.
     assert!(!data_dir.join("state.json").exists());
 }
 
@@ -595,7 +595,7 @@ fn toggle_connects_and_disconnects() {
 }
 
 fn newer() -> UpdateInfo {
-    UpdateInfo { version: "v9999.1.1".into(), release_url: "https://gh/rel".into() }
+    UpdateInfo { version: "v9999.1.1".into(), release_url: "https://gh/rel".into(), asset_url: "https://gh/a".into() }
 }
 
 fn view(stand: &Stand) -> serde_json::Value {
@@ -633,7 +633,7 @@ fn failed_silent_check_writes_no_date_and_pauses() {
 }
 
 #[test]
-fn skipped_and_postponed_updates_are_not_offered() {
+fn skipped_and_postponed_updates_are_not_newer() {
     let mut stand = stand();
     stand.session.finish_silent_check(Ok(Some(newer())));
     stand.session.dismiss_update();
@@ -651,4 +651,174 @@ fn skipped_and_postponed_updates_are_not_offered() {
     assert!(stand.session.finish_check(Err(Msg::new("updateCheckFailed"))).is_err());
     assert_eq!(view(&stand)["update"], serde_json::Value::Null);
     assert_eq!(view(&stand)["updateChecking"], false);
+}
+
+#[derive(Default)]
+struct FakeTun {
+    calls: Mutex<Vec<&'static str>>,
+    missing: bool,
+}
+
+impl Tun for FakeTun {
+    fn available(&self) -> bool {
+        !self.missing
+    }
+    fn interface(&self) -> Option<u32> {
+        Some(7)
+    }
+    fn start(&self, _service: &str, _config: &str) -> Result<(), Msg> {
+        self.calls.lock().unwrap().push("start");
+        Ok(())
+    }
+    fn stop(&self) {
+        self.calls.lock().unwrap().push("stop");
+    }
+    fn poll(&self) -> (Vec<String>, State) {
+        (Vec::new(), State::Running)
+    }
+}
+
+/// Сессия с поддельным туннелем, подключённая в TUN.
+fn tun_stand() -> (Stand, Arc<FakeTun>) {
+    let mut stand = stand();
+    let tun = Arc::new(FakeTun::default());
+    stand.session.tun = tun.clone();
+    stand.session.set_tunnel_mode(TunnelMode::Tun).unwrap();
+    stand.session.connect();
+    assert_eq!(stand.session.snapshot().status, Status::Connected);
+    (stand, tun)
+}
+
+#[test]
+fn tun_mode_refused_without_daemon() {
+    let mut stand = stand();
+    stand.session.tun = Arc::new(FakeTun { missing: true, ..Default::default() });
+    assert_eq!(stand.session.set_tunnel_mode(TunnelMode::Tun), Err(Msg::new("helperNotInstalled")));
+    assert_eq!(stand.saved().settings.tunnel_mode, TunnelMode::SystemProxy);
+}
+
+#[test]
+fn node_switch_in_tun_does_not_restart_tunnel() {
+    let (mut stand, tun) = tun_stand();
+    stand.session.select_node("p", 1).unwrap();
+    assert_eq!(stand.session.snapshot().status, Status::Connected);
+    assert_eq!(*tun.calls.lock().unwrap(), ["start"]);
+}
+
+#[test]
+fn routing_change_in_tun_reconnects() {
+    let (mut stand, tun) = tun_stand();
+    stand.session.select_routing("preset-bypass-ru").unwrap();
+    assert_eq!(*tun.calls.lock().unwrap(), ["start", "stop", "start"]);
+}
+
+#[test]
+fn switching_mode_while_connected_reconnects() {
+    let (mut stand, tun) = tun_stand();
+    stand.session.set_tunnel_mode(TunnelMode::SystemProxy).unwrap();
+    assert_eq!(stand.session.snapshot().status, Status::Connected);
+    assert_eq!(*tun.calls.lock().unwrap(), ["start", "stop"]);
+    assert_eq!(stand.proxy_calls().last().unwrap(), &format!("enable {}", stand.saved().settings.local_port));
+}
+
+#[test]
+fn geo_update_and_probes_go_around_the_tunnel() {
+    let (mut stand, _tun) = tun_stand();
+    assert_eq!(stand.session.start_geo_update().unwrap().1, None);
+    assert_eq!(stand.session.bypass(), Some(7));
+    assert_eq!(stand.session.start_hero_ping().unwrap().bypass, Some(7));
+    stand.session.disconnect();
+    assert_eq!(stand.session.bypass(), None);
+}
+
+/// `state.json` Flutter-версии в своём каталоге.
+fn flutter_data(state: &PersistedState) -> (tempfile::TempDir, PathBuf) {
+    let dir = tempfile::tempdir().unwrap();
+    let legacy = dir.path().join("flutter/state.json");
+    std::fs::create_dir_all(legacy.parent().unwrap()).unwrap();
+    save_state(&legacy, state).unwrap();
+    (dir, legacy)
+}
+
+#[test]
+fn release_uses_legacy_file_in_place() {
+    let (dir, legacy) = flutter_data(&PersistedState::default());
+    let data_dir = data_dir(&legacy, &dir.path().join("app"), true).unwrap();
+    assert_eq!(data_dir, legacy.parent().unwrap());
+    assert!(!dir.path().join("app/next").exists());
+}
+
+#[test]
+fn debug_works_on_a_copy() {
+    let (dir, legacy) = flutter_data(&PersistedState::default());
+    let data_dir = data_dir(&legacy, &dir.path().join("app"), false).unwrap();
+    assert_eq!(data_dir, dir.path().join("app/next"));
+    assert!(data_dir.join("state.json").exists());
+    assert!(!legacy.with_file_name("state.json.flutter-backup").exists());
+}
+
+#[test]
+fn backup_is_written_once() {
+    let mut state = PersistedState::default();
+    state.settings.local_port = 3000;
+    let (dir, legacy) = flutter_data(&state);
+    let original = std::fs::read(&legacy).unwrap();
+    let backup = legacy.with_file_name("state.json.flutter-backup");
+
+    data_dir(&legacy, dir.path(), true).unwrap();
+    state.settings.local_port = 4000;
+    save_state(&legacy, &state).unwrap();
+    data_dir(&legacy, dir.path(), true).unwrap();
+
+    assert_eq!(std::fs::read(backup).unwrap(), original);
+}
+
+#[test]
+fn tun_mode_and_auto_select_survive() {
+    let mut state = PersistedState::default();
+    state.settings.tunnel_mode = TunnelMode::Tun;
+    state.auto_select.enabled = !state.auto_select.enabled;
+    let (dir, legacy) = flutter_data(&state);
+    let data_dir = data_dir(&legacy, dir.path(), true).unwrap();
+    let session = Session::open(
+        Paths { data_dir: data_dir.clone(), engines_dir: dir.path().into() },
+        Arc::new(FakeProxy::default()),
+        Arc::new(|_| {}),
+    )
+    .unwrap();
+    session.save().unwrap();
+    let saved = load_state(&legacy).unwrap();
+    assert_eq!(saved.settings.tunnel_mode, TunnelMode::Tun);
+    assert_eq!(saved.auto_select, state.auto_select);
+}
+
+#[test]
+fn failed_update_download_keeps_connection() {
+    let mut stand = stand();
+    stand.session.connect();
+    stand.session.start_check();
+    stand.session.finish_check(Ok(Some(newer()))).unwrap();
+    assert_eq!(stand.session.start_update_download().as_deref(), Some("https://gh/a"));
+    // Второй клик по «Обновить» ничего не запускает.
+    assert_eq!(stand.session.start_update_download(), None);
+    stand.session.set_update_progress(40);
+    assert_eq!(stand.session.snapshot().update_progress, Some(40));
+
+    let error = Msg::new("updateDownloadFailed").arg("error", "сеть");
+    assert_eq!(stand.session.finish_update_download(Err(error.clone())), Err(error));
+    assert_eq!(stand.session.snapshot().status, Status::Connected);
+    assert_eq!(stand.session.snapshot().update_progress, None);
+}
+
+#[test]
+fn downloaded_update_disconnects_before_installer() {
+    let mut stand = stand();
+    stand.session.connect();
+    stand.session.start_check();
+    stand.session.finish_check(Ok(Some(newer()))).unwrap();
+    stand.session.start_update_download();
+    let path = stand.session.finish_update_download(Ok(PathBuf::from("/tmp/x.pkg"))).unwrap();
+    assert_eq!(path, PathBuf::from("/tmp/x.pkg"));
+    assert_eq!(stand.session.snapshot().status, Status::Disconnected);
+    assert_eq!(stand.proxy_calls().last().unwrap(), "disable");
 }

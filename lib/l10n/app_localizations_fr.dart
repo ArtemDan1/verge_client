@@ -997,9 +997,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get hotkeyClear => 'Supprimer le raccourci';
 
   @override
-  String get tunLater => 'Le mode TUN arrivera dans la prochaine version';
-
-  @override
   String get nodeNotSelected => 'Aucun serveur sélectionné';
 
   @override

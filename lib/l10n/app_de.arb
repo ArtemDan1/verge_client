@@ -283,7 +283,6 @@
   "hotkeyPress": "Kürzel drücken…",
   "hotkeyNeedsModifier": "Ctrl, Alt oder ⌘/Win hinzufügen",
   "hotkeyClear": "Kürzel entfernen",
-  "tunLater": "TUN folgt in der nächsten Version",
   "nodeNotSelected": "Kein Server ausgewählt",
   "portBusy": "Port {port} wird bereits von einer anderen App verwendet",
   "engineNotStarted": "{name} wurde nicht gestartet: {error}",

@@ -21,6 +21,11 @@ const node = computed(() => {
 });
 const nodeName = computed(() => node.value && splitCountryFlag(node.value.name));
 
+const modes = computed(() => [
+  { value: "systemProxy", icon: Globe, label: t("kindProxy") },
+  { value: "tun", icon: Network, label: "TUN" },
+]);
+
 const look = computed(() => statusLook(snapshot.value.status));
 
 const now = ref(Date.now());
@@ -57,12 +62,14 @@ const latency = computed(() => {
       </div>
       <div class="w-[236px] shrink-0 space-y-2">
         <div class="flex h-[38px] rounded-[10px] bg-chip p-[3px] text-[13px] dark:bg-chrome">
-          <span class="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-panel font-semibold shadow-[0_1px_2px_rgb(0_0_0/0.08)] dark:bg-nav-active-ring dark:shadow-none">
-            <Globe class="size-3.5" />{{ t("kindProxy") }}
-          </span>
-          <span class="flex flex-1 items-center justify-center gap-1.5 font-medium text-muted-foreground opacity-60" :title="t('tunLater')">
-            <Network class="size-3.5" />TUN
-          </span>
+          <button v-for="mode in modes" :key="mode.value" type="button" :aria-pressed="snapshot.settings.tunnelMode === mode.value"
+            class="flex flex-1 items-center justify-center gap-1.5 rounded-lg"
+            :class="snapshot.settings.tunnelMode === mode.value
+              ? 'bg-panel font-semibold shadow-[0_1px_2px_rgb(0_0_0/0.08)] dark:bg-nav-active-ring dark:shadow-none'
+              : 'font-medium text-muted-foreground'"
+            @click="run('set_tunnel_mode', { mode: mode.value })">
+            <component :is="mode.icon" class="size-3.5" />{{ mode.label }}
+          </button>
         </div>
         <Select v-if="snapshot.routingProfiles.length" :model-value="snapshot.activeRoutingProfileId ?? undefined"
           @update:model-value="(id) => run('select_routing', { id })">

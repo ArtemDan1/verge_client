@@ -2,12 +2,15 @@
 
 use std::future::Future;
 use std::io;
+use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 
-use tokio::net::{TcpStream, UdpSocket, lookup_host};
+use socket2::Type;
+use tokio::net::{TcpSocket, TcpStream, UdpSocket, lookup_host};
 use tokio::task::JoinSet;
 
 use crate::models::{NodeConfig, NodeProtocol};
+use crate::netif;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PingResult {
@@ -20,26 +23,49 @@ fn millis(start: Instant) -> u64 {
     start.elapsed().as_millis() as u64
 }
 
-pub async fn ping(node: &NodeConfig, timeout: Duration) -> PingResult {
+async fn resolve(target: (&str, u16)) -> io::Result<SocketAddr> {
+    Ok(lookup_host(target).await?.next().ok_or(io::ErrorKind::NotFound)?)
+}
+
+async fn connect(target: (&str, u16), bypass: Option<u32>) -> io::Result<TcpStream> {
+    let Some(interface) = bypass else { return TcpStream::connect(target).await };
+    let address = resolve(target).await?;
+    let socket = netif::bound(address, Type::STREAM, interface)?;
+    TcpSocket::from_std_stream(socket.into()).connect(address).await
+}
+
+/// `bypass` — интерфейс, которым мерить мимо поднятого туннеля: в TUN обычный
+/// сокет меряет туннель, а не сервер.
+pub async fn ping(node: &NodeConfig, timeout: Duration, bypass: Option<u32>) -> PingResult {
     let target = (node.host.as_str(), node.port);
     // hysteria2 живёт поверх QUIC: TCP-порта у сервера нет вовсе, и connect
     // всегда давал бы таймаут на живой ноде.
     if node.protocol == NodeProtocol::Hysteria2 {
-        let answer = tokio::time::timeout(timeout, quic_ping(target)).await;
+        let answer = tokio::time::timeout(timeout, quic_ping(target, bypass)).await;
         return answer.ok().and_then(Result::ok).map_or(PingResult::Timeout, PingResult::Ok);
     }
     let start = Instant::now();
-    match tokio::time::timeout(timeout, TcpStream::connect(target)).await {
+    match tokio::time::timeout(timeout, connect(target, bypass)).await {
         Ok(Ok(_)) => PingResult::Ok(millis(start)),
         Ok(Err(e)) if e.kind() != io::ErrorKind::TimedOut => PingResult::Failure(e.to_string()),
         _ => PingResult::Timeout,
     }
 }
 
+/// Только TCP-connect мимо туннеля: есть ли вообще интернет под ним.
+pub async fn reachable(host: &str, port: u16, timeout: Duration, bypass: u32) -> Option<u64> {
+    let start = Instant::now();
+    let connected = tokio::time::timeout(timeout, connect((host, port), Some(bypass))).await;
+    matches!(connected, Ok(Ok(_))).then(|| millis(start))
+}
+
 /// Любой ответ означает живой сервер: разбирать его незачем.
-async fn quic_ping(target: (&str, u16)) -> io::Result<u64> {
-    let address = lookup_host(target).await?.next().ok_or(io::ErrorKind::NotFound)?;
-    let socket = UdpSocket::bind(if address.is_ipv4() { "0.0.0.0:0" } else { "[::]:0" }).await?;
+async fn quic_ping(target: (&str, u16), bypass: Option<u32>) -> io::Result<u64> {
+    let address = resolve(target).await?;
+    let socket = match bypass {
+        Some(interface) => UdpSocket::from_std(netif::bound(address, Type::DGRAM, interface)?.into())?,
+        None => UdpSocket::bind(if address.is_ipv4() { "0.0.0.0:0" } else { "[::]:0" }).await?,
+    };
     socket.connect(address).await?;
     let start = Instant::now();
     socket.send(&version_negotiation_probe()).await?;

@@ -9,7 +9,7 @@ mod xray;
 
 pub use geo::install_geo_assets;
 pub use routing::routing_presets;
-pub use singbox::{BuildOptions, ClashApi, build_singbox};
+pub use singbox::{BuildOptions, ClashApi, build_singbox, build_upstream};
 pub use xray::build_xray;
 
 use serde_json::Value;

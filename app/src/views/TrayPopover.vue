@@ -85,10 +85,14 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
 
     <footer class="flex h-[58px] shrink-0 items-center gap-2 border-t border-divider px-4 pt-2 pb-3.5">
       <div class="flex h-[34px] flex-1 rounded-[10px] bg-chip p-[3px] text-[13px] dark:bg-chrome">
-        <span class="flex flex-1 items-center justify-center rounded-lg bg-panel font-semibold shadow-[0_1px_2px_rgb(0_0_0/0.08)] dark:bg-nav-active-ring dark:shadow-none">
-          {{ t("kindProxy") }}
-        </span>
-        <span class="flex flex-1 items-center justify-center font-medium text-muted-foreground opacity-60" :title="t('tunLater')">TUN</span>
+        <button v-for="mode in ['systemProxy', 'tun']" :key="mode" type="button" :aria-pressed="app.snapshot.settings.tunnelMode === mode"
+          class="flex flex-1 items-center justify-center rounded-lg"
+          :class="app.snapshot.settings.tunnelMode === mode
+            ? 'bg-panel font-semibold shadow-[0_1px_2px_rgb(0_0_0/0.08)] dark:bg-nav-active-ring dark:shadow-none'
+            : 'font-medium text-muted-foreground'"
+          @click="run('set_tunnel_mode', { mode })">
+          {{ mode === "tun" ? "TUN" : t("kindProxy") }}
+        </button>
       </div>
       <Button variant="outline" size="sm" @click="run('open_main')">{{ t("openVerge") }}</Button>
     </footer>

@@ -6,8 +6,15 @@
   #error AppVersion не задан: собирайте через scripts/make_installer.ps1
 #endif
 
+; С /DTauri собирается Tauri-версия: тот же AppId, поэтому она ставится поверх
+; Flutter-версии. TargetDir — каталог release от cargo.
 #define AppName "Verge"
-#define AppExeName "singbox_flutter.exe"
+#ifdef Tauri
+  #define AppExeName "Verge.exe"
+  #define Engines SourcePath + "\..\..\windows\runner\resources"
+#else
+  #define AppExeName "singbox_flutter.exe"
+#endif
 #define AppPublisher "Verge"
 
 [Setup]
@@ -48,6 +55,8 @@ english.DownloadFailed=Failed to download Microsoft Visual C++ Redistributable:
 english.DownloadContinue=Continue the installation without it? If it is not on this computer, Verge will not start — then install it manually:
 english.DownloadRetryHint=Click "No" to try again.
 english.InstallingVCRedist=Installing Microsoft Visual C++ Redistributable...
+english.WebView2Failed=Failed to download Microsoft Edge WebView2 Runtime, which Verge needs to open its window. Install it manually from microsoft.com.
+english.InstallingWebView2=Installing Microsoft Edge WebView2 Runtime...
 english.DesktopIcon=Create a desktop shortcut
 english.AdditionalTasks=Additional:
 english.ServiceDescription=Privileged part of Verge: brings up the TUN tunnel
@@ -58,6 +67,8 @@ russian.DownloadFailed=Не удалось скачать Microsoft Visual C++ R
 russian.DownloadContinue=Продолжить установку без него? Если на компьютере его нет, Verge не запустится — тогда установите его вручную:
 russian.DownloadRetryHint=Нажмите «Нет», чтобы попробовать ещё раз.
 russian.InstallingVCRedist=Установка Microsoft Visual C++ Redistributable...
+russian.WebView2Failed=Не удалось скачать Microsoft Edge WebView2 Runtime, без него окно Verge не откроется. Установите его вручную с сайта microsoft.com.
+russian.InstallingWebView2=Установка Microsoft Edge WebView2 Runtime...
 russian.DesktopIcon=Создать ярлык на рабочем столе
 russian.AdditionalTasks=Дополнительно:
 russian.ServiceDescription=Привилегированная часть Verge: поднимает TUN-туннель
@@ -188,11 +199,50 @@ begin
   Sleep(2000);
 end;
 
+#ifdef Tauri
+// WebView2 Runtime есть в Windows 11 и свежей Windows 10; где нет — без него
+// окно приложения не откроется.
+function WebView2Installed: Boolean;
+var
+  Key, Version: String;
+begin
+  Key := 'SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
+  Result := (RegQueryStringValue(HKLM32, Key, 'pv', Version) or
+             RegQueryStringValue(HKCU, Key, 'pv', Version)) and
+            (Version <> '') and (Version <> '0.0.0.0');
+end;
+
+procedure InstallWebView2;
+var
+  ResultCode: Integer;
+begin
+  if WebView2Installed then Exit;
+  try
+    DownloadTemporaryFile('https://go.microsoft.com/fwlink/p/?LinkId=2124703',
+                          'MicrosoftEdgeWebview2Setup.exe', '', nil);
+  except
+    Log('WebView2: загрузка не удалась: ' + GetExceptionMessage);
+    SuppressibleMsgBox(CustomMessage('WebView2Failed'), mbError, MB_OK, IDOK);
+    Exit;
+  end;
+  WizardForm.StatusLabel.Caption := CustomMessage('InstallingWebView2');
+  if not Exec(ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe'), '/silent /install', '',
+              SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
+    Log('WebView2: код завершения ' + IntToStr(ResultCode));
+end;
+#endif
+
 // Рантайм ставим до копирования файлов: к [Run] со стартом службы и запуском
 // приложения он уже должен быть на месте.
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  if CurStep = ssInstall then InstallVCRedist;
+  if CurStep = ssInstall then
+  begin
+    InstallVCRedist;
+#ifdef Tauri
+    InstallWebView2;
+#endif
+  end;
 end;
 
 function NeedRestart: Boolean;
@@ -201,8 +251,25 @@ begin
 end;
 
 [Files]
+#ifdef Tauri
+Source: "{#TargetDir}\Verge.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#TargetDir}\verge_service.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Engines}\sing-box.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Engines}\xray.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Engines}\libcronet.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Engines}\wintun.dll"; DestDir: "{app}"; Flags: ignoreversion
+
+[InstallDelete]
+; Остатки Flutter-версии в том же каталоге.
+Type: files; Name: "{app}\singbox_flutter.exe"
+Type: files; Name: "{app}\flutter_windows.dll"
+Type: files; Name: "{app}\*_plugin.dll"
+Type: files; Name: "{app}\dartjni.dll"
+Type: filesandordirs; Name: "{app}\data"
+#else
 Source: "{#SourcePath}\..\..\build\windows\x64\runner\Release\*"; \
   DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+#endif
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"

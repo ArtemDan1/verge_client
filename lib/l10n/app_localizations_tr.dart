@@ -984,9 +984,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get hotkeyClear => 'Kısayolu kaldır';
 
   @override
-  String get tunLater => 'TUN sonraki sürümde gelecek';
-
-  @override
   String get nodeNotSelected => 'Sunucu seçilmedi';
 
   @override

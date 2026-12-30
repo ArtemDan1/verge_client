@@ -604,7 +604,6 @@
   "hotkeyPress": "Press a shortcut…",
   "hotkeyNeedsModifier": "Add Ctrl, Alt or ⌘/Win",
   "hotkeyClear": "Remove shortcut",
-  "tunLater": "TUN arrives in the next version",
   "nodeNotSelected": "No server selected",
   "portBusy": "Port {port} is already used by another app",
   "@portBusy": {"placeholders": {"port": {"type": "Object"}}},

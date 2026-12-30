@@ -993,9 +993,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get hotkeyClear => 'Quitar atajo';
 
   @override
-  String get tunLater => 'TUN llegará en la próxima versión';
-
-  @override
   String get nodeNotSelected => 'No hay servidor seleccionado';
 
   @override

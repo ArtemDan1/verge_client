@@ -991,9 +991,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hotkeyClear => 'Remove shortcut';
 
   @override
-  String get tunLater => 'TUN arrives in the next version';
-
-  @override
   String get nodeNotSelected => 'No server selected';
 
   @override

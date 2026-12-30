@@ -283,7 +283,6 @@
   "hotkeyPress": "Нажмите сочетание…",
   "hotkeyNeedsModifier": "Добавьте Ctrl, Alt или ⌘/Win",
   "hotkeyClear": "Убрать сочетание",
-  "tunLater": "TUN появится в следующей версии",
   "nodeNotSelected": "Сервер не выбран",
   "portBusy": "Порт {port} уже занят другим приложением",
   "engineNotStarted": "{name} не запустился: {error}",

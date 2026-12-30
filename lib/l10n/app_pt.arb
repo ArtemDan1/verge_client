@@ -283,7 +283,6 @@
   "hotkeyPress": "Pressione um atalho…",
   "hotkeyNeedsModifier": "Adicione Ctrl, Alt ou ⌘/Win",
   "hotkeyClear": "Remover atalho",
-  "tunLater": "O TUN chega na próxima versão",
   "nodeNotSelected": "Nenhum servidor selecionado",
   "portBusy": "A porta {port} já está em uso por outro app",
   "engineNotStarted": "{name} não iniciou: {error}",

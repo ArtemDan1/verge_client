@@ -56,7 +56,7 @@ impl NativeProxy {
         Self { setting: setting.to_string(), enabled: Mutex::new(None) }
     }
 
-    fn service(&self) -> String {
+    fn chosen_service(&self) -> String {
         if self.setting != "auto" {
             return self.setting.clone();
         }
@@ -70,8 +70,12 @@ impl NativeProxy {
 }
 
 impl SystemProxy for NativeProxy {
+    fn service(&self) -> String {
+        self.chosen_service()
+    }
+
     fn enable(&self, port: u16) -> Result<(), String> {
-        let service = self.service();
+        let service = self.chosen_service();
         let port = port.to_string();
         // Запоминаем сразу: часть настроек могла примениться до ошибки.
         *self.enabled.lock().unwrap() = Some(service.clone());

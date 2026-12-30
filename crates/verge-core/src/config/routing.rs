@@ -53,16 +53,19 @@ fn known_geo(rules: &[RoutingRule]) -> Vec<String> {
 pub(super) fn build(
     profile: &RoutingProfile,
     server_ip: Option<&str>,
-    tun: bool,
+    // `Some` — режим TUN, внутри процессы мимо туннеля сверх штатных.
+    tun: Option<&Vec<String>>,
     geo_dir: Option<&Path>,
 ) -> Fragment {
     let mut rules = Vec::new();
     let mut set_tags: Vec<String> = Vec::new();
 
-    if tun {
+    if let Some(extra) = tun {
         // Трафик самого Xray не должен возвращаться в прокси (петля), замеры
         // тестового sing-box — идти через туннель.
-        rules.push(json!({"process_name": [process("xray"), process("sing-box-test")], "outbound": "direct"}));
+        let names: Vec<String> =
+            ["xray", "sing-box-test"].into_iter().chain(extra.iter().map(String::as_str)).map(process).collect();
+        rules.push(json!({"process_name": names, "outbound": "direct"}));
         if let Some(ip) = server_ip.filter(|ip| !ip.is_empty()) {
             rules.push(json!({"ip_cidr": [format!("{ip}/32")], "outbound": "direct"}));
         }

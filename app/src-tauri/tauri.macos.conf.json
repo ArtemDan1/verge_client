@@ -1,0 +1,8 @@
+{
+  "bundle": {
+    "resources": {
+      "../../macos/Runner/Resources/sing-box": "sing-box",
+      "../../macos/Runner/Resources/xray": "xray"
+    }
+  }
+}

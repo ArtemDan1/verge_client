@@ -962,9 +962,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hotkeyClear => '移除快捷键';
 
   @override
-  String get tunLater => 'TUN 将在下一版本中提供';
-
-  @override
   String get nodeNotSelected => '未选择服务器';
 
   @override

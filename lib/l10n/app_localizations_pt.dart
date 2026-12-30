@@ -992,9 +992,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get hotkeyClear => 'Remover atalho';
 
   @override
-  String get tunLater => 'O TUN chega na próxima versão';
-
-  @override
   String get nodeNotSelected => 'Nenhum servidor selecionado';
 
   @override

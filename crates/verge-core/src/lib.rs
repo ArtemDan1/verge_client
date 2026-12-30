@@ -15,3 +15,5 @@ pub mod subscription;
 pub mod sysproxy;
 mod traffic;
 pub mod update;
+pub mod tun;
+pub mod netif;

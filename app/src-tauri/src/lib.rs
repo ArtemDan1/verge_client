@@ -17,7 +17,7 @@ use verge_core::connection::Event;
 use verge_core::storage::load_state;
 use verge_core::sysproxy::{NativeProxy, clear_orphaned};
 
-use session::{App, Notice, Paths, Session, Shared, import_legacy_state};
+use session::{App, Notice, Paths, Session, Shared, data_dir};
 
 /// Где лежит `state.json` Flutter-версии. На macOS это тот же каталог, на
 /// Windows — по CompanyName и ProductName из `windows/runner/Runner.rc`.
@@ -79,8 +79,7 @@ fn open_links(app: &AppHandle, urls: Vec<tauri::Url>) {
 }
 
 fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
-    let data_dir = app.path().app_data_dir()?.join("next");
-    import_legacy_state(&data_dir, &legacy_state(app)?)?;
+    let data_dir = data_dir(&legacy_state(app)?, &app.path().app_data_dir()?, !cfg!(debug_assertions))?;
     let settings = load_state(&data_dir.join("state.json"))?.settings;
     // До сессии: первое же её состояние идёт и в значок, а мини-окно и крестик
     // читают уже заведённое.
@@ -154,6 +153,7 @@ pub fn run() {
             commands::connect,
             commands::disconnect,
             commands::get_logs,
+            commands::set_tunnel_mode,
             commands::update_settings,
             commands::update_network_settings,
             commands::reconnect,
@@ -177,6 +177,7 @@ pub fn run() {
             commands::quit,
             commands::take_import,
             commands::check_update,
+            commands::install_update,
             commands::dismiss_update,
             commands::skip_update,
             commands::versions,

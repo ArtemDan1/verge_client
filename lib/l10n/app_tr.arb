@@ -283,7 +283,6 @@
   "hotkeyPress": "Bir kısayola basın…",
   "hotkeyNeedsModifier": "Ctrl, Alt veya ⌘/Win ekleyin",
   "hotkeyClear": "Kısayolu kaldır",
-  "tunLater": "TUN sonraki sürümde gelecek",
   "nodeNotSelected": "Sunucu seçilmedi",
   "portBusy": "{port} portu başka bir uygulama tarafından kullanılıyor",
   "engineNotStarted": "{name} başlatılamadı: {error}",

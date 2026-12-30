@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { ArrowUpRight, Download, Sparkles } from "@lucide/vue";
+import { ArrowUpRight, Download, LoaderCircle, Sparkles } from "@lucide/vue";
+import { computed } from "vue";
 import { Button } from "@/components/ui/button";
 import { t } from "@/i18n";
 import { app, run } from "@/stores/app";
 
 // И всплывающая в углу окна, и встроенная в «О приложении» (`inline` — во всю
-// ширину, без «Позже» и тени). Обновление ставится со страницы релиза.
+// ширину, без «Позже» и тени).
 defineProps<{ inline?: boolean }>();
+
+const progress = computed(() => app.snapshot.updateProgress);
 </script>
 
 <template>
@@ -19,12 +22,14 @@ defineProps<{ inline?: boolean }>();
       </span>
       <div class="min-w-0 flex-1">
         <div class="text-[15px] font-semibold">{{ t("versionAvailable", { version: app.snapshot.update.version }) }}</div>
-        <div class="mt-0.5 text-[13px] text-muted-foreground">{{ t("updateReady") }}</div>
+        <div class="mt-0.5 text-[13px] text-muted-foreground">
+          {{ progress == null ? t("updateReady") : progress < 100 ? `${t("downloadingUpdate")} ${progress}%` : t("installing") }}
+        </div>
       </div>
     </div>
     <div class="mt-3.5 flex gap-1.5">
-      <Button size="sm" class="bg-cobalt text-white hover:bg-cobalt/90" @click="openUrl(app.snapshot.update.releaseUrl)">
-        <Download />{{ t("update") }}
+      <Button size="sm" class="bg-cobalt text-white hover:bg-cobalt/90" :disabled="progress != null" @click="run('install_update')">
+        <LoaderCircle v-if="progress != null" class="animate-spin" /><Download v-else />{{ t("update") }}
       </Button>
       <Button v-if="!inline" variant="ghost" size="sm" @click="run('dismiss_update')">{{ t("later") }}</Button>
     </div>

@@ -1,0 +1,20 @@
+[package]
+name = "verge-tunnel"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+# Имя службы и бинаря прежнее — по нему установщик заменяет старую службу.
+[[bin]]
+name = "verge_service"
+path = "src/main.rs"
+
+[dev-dependencies]
+tempfile = "3"
+
+[target."cfg(windows)".dependencies]
+windows-service = "0.8"
+windows-sys = { version = "0.60", features = ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_Console", "Win32_System_IO", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_Threading"] }
+
+[target."cfg(unix)".dependencies]
+libc = "0.2"

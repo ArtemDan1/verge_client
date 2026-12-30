@@ -1,7 +1,8 @@
 //! Новые версии из GitHub Releases и версии вшитых движков.
 
 use std::cmp::Ordering;
-use std::path::Path;
+use std::io::Write;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use reqwest::Client;
@@ -17,6 +18,8 @@ const LATEST: &str = "https://api.github.com/repos/ArtemDan1/verge_client/releas
 pub struct UpdateInfo {
     pub version: String,
     pub release_url: String,
+    /// Установщик под эту ОС.
+    pub asset_url: String,
 }
 
 /// Версии приложения — дата релиза ГГГГ.М.Д; старые 1.x меньше любой даты.
@@ -53,13 +56,46 @@ pub async fn check_at(url: &str, current: &str, suffix: &str) -> Result<Option<U
     let body = response.bytes().await.map_err(|e| failed(e.without_url().to_string()))?;
     let release: Value = serde_json::from_slice(&body).map_err(|e| failed(e.to_string()))?;
     let text = |key: &str| release[key].as_str().unwrap_or_default().to_string();
-    let installer = release["assets"].as_array().into_iter().flatten().any(|a| {
-        a["name"].as_str().is_some_and(|n| n.to_lowercase().ends_with(suffix))
-            && a["browser_download_url"].is_string()
+    let installer = release["assets"].as_array().into_iter().flatten().find_map(|a| {
+        let fits = a["name"].as_str().is_some_and(|n| n.to_lowercase().ends_with(suffix));
+        a["browser_download_url"].as_str().filter(|_| fits)
     });
     let version = text("tag_name");
     let newer = compare_versions(&version, current) == Ordering::Greater;
-    Ok((installer && newer).then(|| UpdateInfo { version, release_url: text("html_url") }))
+    let offered = installer.filter(|_| newer);
+    Ok(offered.map(|asset| UpdateInfo { version, release_url: text("html_url"), asset_url: asset.into() }))
+}
+
+/// Качает установщик в `dir`; `progress` — проценты, каждый по разу.
+pub async fn download(url: &str, dir: &Path, progress: impl Fn(u8)) -> Result<PathBuf, Msg> {
+    let failed = |error: String| Msg::new("updateDownloadFailed").arg("error", error);
+    let io = |e: std::io::Error| failed(e.to_string());
+    let net = |e: reqwest::Error| failed(e.without_url().to_string());
+    // Без общего срока: файл большой, а обрыв ловит срок на чтение.
+    let builder = Client::builder()
+        .connect_timeout(Duration::from_secs(20))
+        .read_timeout(Duration::from_secs(30))
+        .user_agent("verge");
+    let client = crate::probe::through(builder, None).map_err(net)?;
+    let mut response = client.get(url).send().await.map_err(net)?;
+    if !response.status().is_success() {
+        return Err(failed(format!("HTTP {}", response.status().as_u16())));
+    }
+    std::fs::create_dir_all(dir).map_err(io)?;
+    let path = dir.join(if cfg!(windows) { "Verge-update-setup.exe" } else { "Verge-update.pkg" });
+    let mut file = std::fs::File::create(&path).map_err(io)?;
+    let total = response.content_length().unwrap_or(0);
+    let (mut received, mut reported) = (0u64, None);
+    while let Some(chunk) = response.chunk().await.map_err(net)? {
+        file.write_all(&chunk).map_err(io)?;
+        received += chunk.len() as u64;
+        let percent = (total > 0).then(|| (received * 100 / total).min(100) as u8);
+        if percent.is_some() && percent != reported {
+            reported = percent;
+            progress(percent.expect("проверено"));
+        }
+    }
+    Ok(path)
 }
 
 /// Версия — это слово с номером `word` в первой строке вывода `<движок> version`.

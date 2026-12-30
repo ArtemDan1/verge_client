@@ -1000,9 +1000,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get hotkeyClear => 'Kürzel entfernen';
 
   @override
-  String get tunLater => 'TUN folgt in der nächsten Version';
-
-  @override
   String get nodeNotSelected => 'Kein Server ausgewählt';
 
   @override

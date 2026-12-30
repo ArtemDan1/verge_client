@@ -1812,12 +1812,6 @@ abstract class AppLocalizations {
   /// **'Remove shortcut'**
   String get hotkeyClear;
 
-  /// No description provided for @tunLater.
-  ///
-  /// In en, this message translates to:
-  /// **'TUN arrives in the next version'**
-  String get tunLater;
-
   /// No description provided for @nodeNotSelected.
   ///
   /// In en, this message translates to:

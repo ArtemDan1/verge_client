@@ -32,24 +32,24 @@ async fn udp_echo() -> u16 {
 async fn open_port_gives_latency_and_refused_gives_failure() {
     let server = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = server.local_addr().unwrap().port();
-    assert!(matches!(ping(&node(port, NodeProtocol::Vless), WAIT).await, PingResult::Ok(_)));
+    assert!(matches!(ping(&node(port, NodeProtocol::Vless), WAIT, None).await, PingResult::Ok(_)));
     drop(server);
-    assert!(matches!(ping(&node(port, NodeProtocol::Vless), WAIT).await, PingResult::Failure(_)));
+    assert!(matches!(ping(&node(port, NodeProtocol::Vless), WAIT, None).await, PingResult::Failure(_)));
 }
 
 #[tokio::test]
 async fn unanswered_connect_is_timeout() {
     let silent = NodeConfig { host: "10.255.255.1".into(), port: 443, ..Default::default() };
-    assert_eq!(ping(&silent, Duration::ZERO).await, PingResult::Timeout);
+    assert_eq!(ping(&silent, Duration::ZERO, None).await, PingResult::Timeout);
 }
 
 #[tokio::test]
 async fn hysteria2_is_measured_over_udp() {
     let port = udp_echo().await;
-    assert!(matches!(ping(&node(port, NodeProtocol::Hysteria2), WAIT).await, PingResult::Ok(_)));
+    assert!(matches!(ping(&node(port, NodeProtocol::Hysteria2), WAIT, None).await, PingResult::Ok(_)));
     let silent = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let port = silent.local_addr().unwrap().port();
-    assert_eq!(ping(&node(port, NodeProtocol::Hysteria2), SHORT).await, PingResult::Timeout);
+    assert_eq!(ping(&node(port, NodeProtocol::Hysteria2), SHORT, None).await, PingResult::Timeout);
 }
 
 #[test]
@@ -98,4 +98,16 @@ async fn http_probe_goes_through_proxy_and_rejects_error_status() {
     assert!(http_latency("http://probe.invalid/generate_204", Some(port), WAIT).await.is_some());
     let port = http("502 Bad Gateway").await;
     assert!(http_latency("http://probe.invalid/", Some(port), WAIT).await.is_none());
+}
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn ping_bound_to_interface_reaches_loopback() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let mut node = verge_core::subscription::parse_share_link("vless://u@127.0.0.1:443").unwrap();
+    node.port = listener.local_addr().unwrap().port();
+    // SAFETY: строка завершена нулём.
+    let loopback = unsafe { libc::if_nametoindex(c"lo0".as_ptr()) };
+    let result = verge_core::ping::ping(&node, std::time::Duration::from_secs(2), Some(loopback)).await;
+    assert!(matches!(result, verge_core::ping::PingResult::Ok(_)), "{result:?}");
 }

@@ -69,6 +69,7 @@ const LOG_LIMIT = 500;
 
 export interface Settings {
   themeMode: "system" | "light" | "dark";
+  tunnelMode: "systemProxy" | "tun";
   localPort: number;
   autostart: boolean;
   gstaticPingEnabled: boolean;
@@ -137,6 +138,7 @@ export interface Snapshot {
   hotkeyFailed: boolean;
   update: { version: string; releaseUrl: string } | null;
   updateChecking: boolean;
+  updateProgress: number | null;
   updateOffered: boolean;
 }
 
@@ -160,6 +162,7 @@ export const app = reactive({
     hotkeyFailed: false,
     update: null,
     updateChecking: false,
+    updateProgress: null,
     updateOffered: false,
   } as Snapshot,
   traffic: { down: 0, up: 0, downTotal: 0, upTotal: 0 },

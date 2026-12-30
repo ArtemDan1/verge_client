@@ -9,6 +9,9 @@ sudo launchctl bootout system/com.singboxclient.helper 2>/dev/null || true
 echo "==> удаление системных файлов helper'а"
 sudo rm -f /Library/LaunchDaemons/com.singboxclient.helper.plist
 sudo rm -f /Library/PrivilegedHelperTools/com.singboxclient.helper
+sudo rm -rf /Library/PrivilegedHelperTools/com.singboxclient.engine
+sudo rm -rf "/Library/Application Support/com.singboxclient.helper"
+sudo rm -f /var/run/com.singboxclient.helper.sock
 
 echo "==> удаление приложения"
 sudo rm -rf /Applications/Verge.app

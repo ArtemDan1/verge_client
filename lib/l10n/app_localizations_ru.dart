@@ -993,9 +993,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get hotkeyClear => 'Убрать сочетание';
 
   @override
-  String get tunLater => 'TUN появится в следующей версии';
-
-  @override
   String get nodeNotSelected => 'Сервер не выбран';
 
   @override

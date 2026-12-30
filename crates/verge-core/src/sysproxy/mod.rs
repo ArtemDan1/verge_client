@@ -16,6 +16,10 @@ pub trait SystemProxy: Send + Sync {
     fn enable(&self, port: u16) -> Result<(), String>;
     /// Снимает только то, что сам включил.
     fn disable(&self);
+    /// Сетевой сервис, на котором в TUN подменяется DNS; пусто — их нет.
+    fn service(&self) -> String {
+        String::new()
+    }
 }
 
 #[cfg(any(target_os = "macos", windows))]

@@ -18,8 +18,9 @@ use verge_core::message::Msg;
 use verge_core::models::*;
 use verge_core::node_editor::{node_from_json, node_to_editable_json};
 use verge_core::ping::PingResult;
-use verge_core::storage::{load_state, parse_state, save_state};
+use verge_core::storage::{load_state, save_state};
 use verge_core::subscription::{LoadResult, SubscriptionError};
+use verge_core::tun::{NativeTun, Tun};
 use verge_core::sysproxy::SystemProxy;
 use verge_core::update::UpdateInfo;
 
@@ -141,27 +142,41 @@ fn refresh_interval(profile: &Profile) -> Option<i64> {
     own.or_else(|| hours.filter(|h| *h > 0).map(|h| h.saturating_mul(60)))
 }
 
-/// Первый запуск: берём состояние Flutter-версии. Оригинал не трогаем.
-pub fn import_legacy_state(data_dir: &Path, legacy: &Path) -> io::Result<()> {
-    let target = data_dir.join(STATE);
-    if target.exists() || !legacy.exists() {
-        return Ok(());
+/// Копия появляется только целиком: оборванная выглядела бы готовой.
+fn copy_whole(from: &Path, to: &Path) -> io::Result<()> {
+    let mut tmp = to.as_os_str().to_owned();
+    tmp.push(".tmp");
+    fs::copy(from, &tmp)?;
+    fs::rename(tmp, to)
+}
+
+/// Каталог данных. Выпущенное приложение работает с файлом Flutter-версии на
+/// месте, отложив однажды его копию; сборка для разработки — с копией в `next/`,
+/// чтобы не портить данные установленного приложения.
+pub fn data_dir(legacy: &Path, app_data: &Path, release: bool) -> io::Result<PathBuf> {
+    if !release {
+        let next = app_data.join("next");
+        let target = next.join(STATE);
+        if !target.exists() && legacy.exists() {
+            fs::create_dir_all(&next)?;
+            copy_whole(legacy, &target)?;
+        }
+        return Ok(next);
     }
-    fs::create_dir_all(data_dir)?;
-    let text = fs::read(legacy)?;
-    let Some(mut state) = parse_state(&text) else {
-        // Нечитаемое копируется как есть: `load_state` отложит его в `.broken`.
-        return fs::write(target, text);
-    };
-    // TUN здесь ещё нет, и с ним копия не смогла бы подключиться вовсе.
-    state.settings.tunnel_mode = TunnelMode::SystemProxy;
-    save_state(&target, &state)
+    let dir = legacy.parent().expect("у файла есть каталог");
+    let backup = legacy.with_file_name("state.json.flutter-backup");
+    if legacy.exists() && !backup.exists() {
+        copy_whole(legacy, &backup)?;
+    }
+    Ok(dir.into())
 }
 
 pub struct Session {
     state: PersistedState,
     paths: Paths,
     proxy: Arc<dyn SystemProxy>,
+    tun: Arc<dyn Tun>,
+    bypass: Option<u32>,
     notify: Notify,
     connection: Option<Connection>,
     /// Номер текущего подключения; читается и потоками событий.
@@ -191,6 +206,8 @@ struct Update {
     checking: bool,
     /// «Позже»: до перезапуска не предлагать.
     dismissed: bool,
+    /// Идёт установка: проценты загрузки, 100 — запускается установщик.
+    progress: Option<u8>,
     attempt: Option<OffsetDateTime>,
 }
 
@@ -208,6 +225,8 @@ pub struct HeroPing {
     pub generation: u64,
     pub url: String,
     pub proxy_port: u16,
+    /// В TUN мерить TCP до хоста мимо туннеля.
+    pub bypass: Option<u32>,
 }
 
 #[derive(Clone, Default, Serialize)]
@@ -240,6 +259,7 @@ pub struct Snapshot {
     hotkey_failed: bool,
     update: Option<UpdateInfo>,
     update_checking: bool,
+    update_progress: Option<u8>,
     /// Показывать ли всплывающую карточку.
     update_offered: bool,
 }
@@ -293,6 +313,8 @@ impl Session {
             state,
             paths,
             proxy,
+            tun: Arc::new(NativeTun::default()),
+            bypass: None,
             notify,
             connection: None,
             live: Arc::default(),
@@ -624,7 +646,9 @@ impl Session {
         self.geo_updating = true;
         self.geo_error = None;
         self.publish();
-        Some((dir, self.connection.is_some().then_some(self.state.settings.local_port)))
+        // В TUN порта прокси нет: весь трафик и так идёт через туннель.
+        let proxied = self.connection.is_some() && !self.tun_selected();
+        Some((dir, proxied.then_some(self.state.settings.local_port)))
     }
 
     pub fn finish_geo_update(&mut self, result: GeoUpdateResult) -> Result<(), Msg> {
@@ -637,7 +661,19 @@ impl Session {
         self.change()
     }
 
+    /// Переподключает с новыми настройками. В TUN смена ноды туннель не трогает.
     pub fn reconnect(&mut self) {
+        let request = self.connect_request();
+        if let Some(connection) = self.connection.as_mut().filter(|c| c.can_switch(&request)) {
+            match connection.switch_node(&request) {
+                Ok(()) => self.set_status(Status::Connected, None),
+                Err(e) => {
+                    self.connection = None;
+                    self.set_status(Status::Error, Some(e.0));
+                }
+            }
+            return;
+        }
         let Some(old) = self.connection.take() else { return };
         old.stop_keeping_proxy();
         self.connect();
@@ -685,6 +721,7 @@ impl Session {
             generation: self.hero.generation,
             url: self.state.settings.gstatic_ping_url.clone(),
             proxy_port: self.state.settings.local_port,
+            bypass: self.bypass(),
         })
     }
 
@@ -745,13 +782,9 @@ impl Session {
         let generation = self.next_generation();
         self.set_status(Status::Connecting, None);
         let (events, received) = mpsc::channel();
-        let request = ConnectRequest {
-            state: self.state.clone(),
-            engines_dir: self.paths.engines_dir.clone(),
-            data_dir: self.paths.data_dir.clone(),
-            proxy: self.proxy.clone(),
-        };
-        match Connection::connect(request, events) {
+        // До подъёма туннеля: потом лучший маршрут ведёт в него.
+        self.bypass = self.tun_selected().then(|| self.tun.interface()).flatten();
+        match Connection::connect(self.connect_request(), events) {
             Ok(connection) => {
                 self.connection = Some(connection);
                 self.set_status(Status::Connected, None);
@@ -767,6 +800,38 @@ impl Session {
                 self.set_status(Status::Error, Some(e.0));
             }
         }
+    }
+
+    fn tun_selected(&self) -> bool {
+        self.state.settings.tunnel_mode == TunnelMode::Tun
+    }
+
+    fn connect_request(&self) -> ConnectRequest {
+        ConnectRequest {
+            state: self.state.clone(),
+            engines_dir: self.paths.engines_dir.clone(),
+            data_dir: self.paths.data_dir.clone(),
+            proxy: self.proxy.clone(),
+            tun: self.tun.clone(),
+        }
+    }
+
+    /// Интерфейс для замеров мимо туннеля; `None` — мерить как обычно.
+    pub fn bypass(&self) -> Option<u32> {
+        self.bypass.filter(|_| self.status == Status::Connected && self.tun_selected())
+    }
+
+    pub fn set_tunnel_mode(&mut self, mode: TunnelMode) -> Result<(), Msg> {
+        if mode == self.state.settings.tunnel_mode {
+            return Ok(());
+        }
+        if mode == TunnelMode::Tun && !self.tun.available() {
+            return Err(Msg::new("helperNotInstalled"));
+        }
+        self.state.settings.tunnel_mode = mode;
+        self.change()?;
+        self.reconnect();
+        Ok(())
     }
 
     pub fn disconnect(&mut self) {
@@ -820,6 +885,40 @@ impl Session {
         }
         self.publish();
         outcome
+    }
+
+    /// Ссылка на установщик; `None` — нечего ставить или уже ставится.
+    pub fn start_update_download(&mut self) -> Option<String> {
+        if self.closed || self.update.progress.is_some() {
+            return None;
+        }
+        let url = self.update.available.as_ref()?.asset_url.clone();
+        self.update.progress = Some(0);
+        self.publish();
+        Some(url)
+    }
+
+    pub fn set_update_progress(&mut self, percent: u8) {
+        self.update.progress = Some(percent);
+        self.publish();
+    }
+
+    /// Отдаёт путь к установщику, уже отключившись: он меняет файлы и демона,
+    /// и оборванный на полпути туннель оставил бы подменённые прокси и DNS.
+    pub fn finish_update_download(&mut self, result: Result<PathBuf, Msg>) -> Result<PathBuf, Msg> {
+        match result {
+            Ok(path) => {
+                self.update.progress = Some(100);
+                self.disconnect();
+                Ok(path)
+            }
+            Err(error) => {
+                self.update.progress = None;
+                (self.notify)(Notice::Log(self.logs.push(LogEntry::app(error.clone()))));
+                self.publish();
+                Err(error)
+            }
+        }
     }
 
     pub fn dismiss_update(&mut self) {
@@ -927,6 +1026,7 @@ impl Session {
             hotkey_failed: self.hotkey_failed,
             update: self.update.available.clone(),
             update_checking: self.update.checking,
+            update_progress: self.update.progress,
             update_offered: self.update.available.as_ref().is_some_and(|u| {
                 !self.update.dismissed && self.state.settings.skipped_version.as_ref() != Some(&u.version)
             }),

@@ -24,6 +24,11 @@ pub struct BuildOptions {
     pub clash_api: Option<ClashApi>,
     /// Задан — sing-box заворачивает весь трафик в локальный Xray.
     pub xray_socks_port: Option<u16>,
+    /// TUN: ещё процессы, чей трафик идёт мимо туннеля.
+    pub extra_bypass: Vec<String>,
+    /// TUN: домены серверов. Резолвятся напрямую, иначе при смене ноды запрос
+    /// ушёл бы в прокси, который как раз перезапускается.
+    pub direct_hosts: Vec<String>,
 }
 
 impl Default for BuildOptions {
@@ -37,6 +42,8 @@ impl Default for BuildOptions {
             geo_asset_dir: None,
             clash_api: None,
             xray_socks_port: None,
+            extra_bypass: Vec::new(),
+            direct_hosts: Vec::new(),
         }
     }
 }
@@ -47,7 +54,7 @@ pub fn build_singbox(node: &NodeConfig, o: &BuildOptions) -> Value {
     // В TUN bypass-правила нужны всегда: без них петля sing-box → Xray → sing-box.
     let profile = o.routing.clone().or_else(|| tun.then(RoutingProfile::default));
     let frag = profile.map_or_else(Fragment::default, |p| {
-        routing::build(&p, o.server_ip.as_deref(), tun, o.geo_asset_dir.as_deref())
+        routing::build(&p, o.server_ip.as_deref(), tun.then_some(&o.extra_bypass), o.geo_asset_dir.as_deref())
     });
 
     // Без этого запрос к direct-dns ушёл бы через ещё не поднятый прокси.
@@ -96,8 +103,12 @@ pub fn build_singbox(node: &NodeConfig, o: &BuildOptions) -> Value {
         "final": "proxy-dns",
         "strategy": if network.ipv6_enabled { "prefer_ipv4" } else { "ipv4_only" },
     });
-    if !frag.dns_rules.is_empty() {
-        dns["rules"] = json!(frag.dns_rules);
+    let mut dns_rules = frag.dns_rules;
+    if tun && !o.direct_hosts.is_empty() {
+        dns_rules.insert(0, json!({"domain": o.direct_hosts, "server": "direct-dns"}));
+    }
+    if !dns_rules.is_empty() {
+        dns["rules"] = json!(dns_rules);
     }
 
     let mut experimental = Map::new();
@@ -132,6 +143,26 @@ pub fn build_singbox(node: &NodeConfig, o: &BuildOptions) -> Value {
         config["experimental"] = Value::Object(experimental);
     }
     config
+}
+
+/// Непривилегированный sing-box под туннелем: принимает от него socks и держит
+/// соединение с сервером. Его можно перезапустить, не роняя туннель.
+pub fn build_upstream(node: &NodeConfig, port: u16, network: &NetworkSettings) -> Value {
+    let o = BuildOptions { network: network.clone(), ..Default::default() };
+    let mut rules = Vec::new();
+    // naive не переносит UDP — режем QUIC и здесь: нода могла смениться под
+    // туннелем, собранным для другой.
+    if node.protocol == NodeProtocol::Naive {
+        rules.push(json!({"network": "udp", "port": 443, "action": "reject"}));
+    }
+    json!({
+        "log": {"level": "info", "timestamp": true},
+        "dns": {"servers": [{"type": "https", "tag": "direct-dns", "server": network.direct_dns_server,
+            "tls": {"server_name": "common.dot.dns.yandex.net"}}]},
+        "inbounds": [{"type": "mixed", "tag": "mixed-in", "listen": "127.0.0.1", "listen_port": port}],
+        "outbounds": [proxy_outbound(node, &o), {"type": "direct", "tag": "direct"}],
+        "route": {"rules": rules, "final": "proxy", "default_domain_resolver": "direct-dns"},
+    })
 }
 
 fn proxy_outbound(node: &NodeConfig, o: &BuildOptions) -> Value {

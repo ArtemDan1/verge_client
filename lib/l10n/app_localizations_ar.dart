@@ -987,9 +987,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get hotkeyClear => 'إزالة الاختصار';
 
   @override
-  String get tunLater => 'سيتوفر TUN في الإصدار القادم';
-
-  @override
   String get nodeNotSelected => 'لم يتم اختيار خادم';
 
   @override

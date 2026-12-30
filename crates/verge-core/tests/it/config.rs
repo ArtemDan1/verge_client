@@ -38,6 +38,7 @@ fn configs_match_dart() {
                 secret: field(&o["clashApi"]["secret"]),
             }),
             xray_socks_port: field(&o["xraySocksPort"]),
+            ..Default::default()
         };
 
         assert_eq!(build_singbox(&node, &options), expected(&case["singbox"]), "sing-box: {name}");
@@ -103,4 +104,46 @@ fn geo_assets_are_seeded_without_overwriting() {
         }
     }
     assert_eq!(std::fs::read_dir(&rule_sets).unwrap().count(), 16);
+}
+
+#[test]
+fn upstream_is_excluded_from_tunnel_and_hosts_resolve_directly() {
+    let node = verge_core::subscription::parse_share_link("vless://u@node.example:443").unwrap();
+    let options = verge_core::config::BuildOptions {
+        mode: verge_core::models::TunnelMode::Tun,
+        extra_bypass: vec!["sing-box-upstream".into()],
+        direct_hosts: vec!["node.example".into()],
+        ..Default::default()
+    };
+    let config = verge_core::config::build_singbox(&node, &options);
+    let rules = config["route"]["rules"].as_array().unwrap();
+    let names = rules.iter().find_map(|r| r["process_name"].as_array()).unwrap();
+    let upstream = if cfg!(windows) { "sing-box-upstream.exe" } else { "sing-box-upstream" };
+    assert!(names.iter().any(|n| n == upstream));
+    assert_eq!(config["dns"]["rules"][0], serde_json::json!({"domain": ["node.example"], "server": "direct-dns"}));
+}
+
+/// Настоящий sing-box принимает оба конфига TUN-режима.
+#[cfg(target_os = "macos")]
+#[test]
+fn real_singbox_accepts_tun_and_upstream() {
+    let engine = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../macos/Runner/Resources/sing-box");
+    let dir = tempfile::tempdir().unwrap();
+    let options = verge_core::config::BuildOptions {
+        mode: verge_core::models::TunnelMode::Tun,
+        xray_socks_port: Some(10808),
+        extra_bypass: vec!["sing-box-upstream".into()],
+        direct_hosts: vec!["node.example".into()],
+        ..Default::default()
+    };
+    for link in ["vless://11111111-1111-1111-1111-111111111111@node.example:443", "naive+https://u:p@node.example:443"] {
+        let node = verge_core::subscription::parse_share_link(link).unwrap();
+        let network = Default::default();
+        for config in [build_singbox(&node, &options), verge_core::config::build_upstream(&node, 10808, &network)] {
+            let path = dir.path().join("config.json");
+            std::fs::write(&path, config.to_string()).unwrap();
+            let out = std::process::Command::new(&engine).arg("check").arg("-c").arg(&path).output().unwrap();
+            assert!(out.status.success(), "{link}: {}", String::from_utf8_lossy(&out.stderr));
+        }
+    }
 }

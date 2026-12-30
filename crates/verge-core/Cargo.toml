@@ -10,9 +10,11 @@ percent-encoding = "2"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots", "rustls-tls-webpki-roots", "gzip"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+socket2 = { version = "0.6", features = ["all"] }
 time = { version = "0.3", features = ["parsing"] }
 tokio = { version = "1", features = ["net", "rt", "time"] }
 tungstenite = "0.26"
+verge-tunnel = { path = "../verge-tunnel" }
 url = "2"
 uuid = { version = "1", features = ["v4"] }
 
@@ -20,6 +22,9 @@ uuid = { version = "1", features = ["v4"] }
 tempfile = "3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-util"] }
 
+[target."cfg(unix)".dependencies]
+libc = "0.2"
+
 [target."cfg(windows)".dependencies]
-windows-sys = { version = "0.60", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_Networking_WinInet"] }
+windows-sys = { version = "0.60", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_Networking_WinInet", "Win32_Networking_WinSock", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis"] }
 winreg = "0.55"
